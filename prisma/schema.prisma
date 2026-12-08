@@ -25,11 +25,19 @@ model User {
   bills        Bill[]
   inventory    InventoryItem[]
   vehicles     Vehicle[]
+  contacts     Contact[]
+  clients      Client[]
+  receivables  Receivable[]
+  listItems    ListItem[]
+  metrics      MetricLog[]
 }
 
 enum TaskArea {
   WORK
+  CONSUMER
   HOME
+  FINANCE
+  HEALTH
   PERSONAL
 }
 
@@ -37,7 +45,10 @@ enum Repeat {
   NONE
   DAILY
   WEEKLY
+  BIWEEKLY
   MONTHLY
+  QUARTERLY
+  SEMIANNUAL
   YEARLY
 }
 
@@ -51,6 +62,7 @@ model Task {
   dueDate   DateTime?
   priority  Int       @default(2) // 1 high, 2 normal, 3 low
   repeat    Repeat    @default(NONE)
+  timeOfDay String? // MORNING, MIDDAY, EVENING (for routines)
   done      Boolean   @default(false)
   doneAt    DateTime?
   createdAt DateTime  @default(now())
@@ -106,6 +118,7 @@ model Transaction {
   description String
   amountCents Int
   type        TxnType         @default(EXPENSE)
+  pending     Boolean         @default(false) // charged but not cleared yet
   categoryId  String?
   category    BudgetCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   billId      String?
@@ -178,4 +191,100 @@ model MaintenanceRecord {
   createdAt      DateTime  @default(now())
 
   @@index([vehicleId, date])
+}
+
+model Contact {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  group      String    @default("Friends") // Family, Friends, Work, Consumer Core, Services…
+  relation   String?
+  phone      String?
+  email      String?
+  address    String?
+  birthday   DateTime? // year 2000 used when the year is unknown
+  giftIdeas  String?
+  notes      String?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, group])
+}
+
+enum ClientStatus {
+  PROSPECT
+  PITCHED
+  ACTIVE
+  PAST
+}
+
+model Client {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  status      ClientStatus @default(PROSPECT)
+  contactName String?
+  email       String?
+  phone       String?
+  website     String?
+  instagram   String?
+  tiktok      String?
+  facebook    String?
+  pinterest   String?
+  youtube     String?
+  rate        String?
+  notes       String?
+  receivables Receivable[]
+  createdAt   DateTime     @default(now())
+
+  @@index([userId, status])
+}
+
+model Receivable {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source       String // who pays: brand, LTK, employer, buyer…
+  kind         String    @default("Other") // Brand deal, Commission, Paycheck, Sold item, Other
+  amountCents  Int
+  expectedDate DateTime?
+  receivedDate DateTime?
+  clientId     String?
+  client       Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  notes        String?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId, receivedDate])
+}
+
+/// One flexible list table powers many simple lists (books, favorite finds, packing lists, recipes…).
+model ListItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  list      String // key from src/lib/lists.ts
+  title     String
+  category  String?
+  link      String?
+  notes     String?
+  done      Boolean  @default(false)
+  rating    Int?
+  createdAt DateTime @default(now())
+
+  @@index([userId, list])
+}
+
+/// Numbers you track over time (weight, steps, water, mood, credit score, 401k…).
+model MetricLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  metric    String // key from src/lib/trackers.ts
+  date      DateTime
+  value     Float
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, metric, date])
 }

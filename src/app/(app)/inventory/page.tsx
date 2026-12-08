@@ -57,7 +57,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader
-        emoji="📦"
+        eyebrow="Home & Auto"
         title="Inventory"
         subtitle={`${totals.length} things in ${locations.length} places${totalValue ? ` · about ${money(totalValue)} total` : ""}`}
       />
@@ -72,16 +72,16 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       </AddPanel>
 
       <form className="mb-4 flex gap-2">
-        <input className="input" name="q" defaultValue={q} placeholder="🔎 Where's my…?" />
+        <input className="input" name="q" defaultValue={q} placeholder="Where's my…?" />
         {loc && <input type="hidden" name="loc" value={loc} />}
         <button className="btn">Search</button>
       </form>
       {locations.length > 0 && (
         <div className="mb-6 flex flex-wrap gap-2">
-          <Link href="/inventory" className={`pill ${!loc ? "bg-brand-600 text-white" : "bg-stone-100 hover:bg-stone-200"}`}>All</Link>
+          <Link href="/inventory" className={`pill ${!loc ? "bg-olive text-linen" : "bg-champagne/60 hover:bg-champagne"}`}>All</Link>
           {locations.map((l) => (
             <Link key={l.location} href={`/inventory?loc=${encodeURIComponent(l.location)}`}
-              className={`pill ${loc === l.location ? "bg-brand-600 text-white" : "bg-stone-100 hover:bg-stone-200"}`}>
+              className={`pill ${loc === l.location ? "bg-olive text-linen" : "bg-champagne/60 hover:bg-champagne"}`}>
               {l.location} · {l._count}
             </Link>
           ))}
@@ -94,19 +94,19 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         <div className="space-y-6">
           {[...byLocation.entries()].map(([location, list]) => (
             <section key={location}>
-              <h2 className="mb-2 text-sm font-semibold text-stone-600">📍 {location}</h2>
-              <ul className="card divide-y divide-stone-100">
+              <h2 className="mb-2 text-sm font-semibold text-mocha">{location}</h2>
+              <ul className="card divide-y divide-line">
                 {list.map((i) => (
                   <li key={i.id} className="px-4 py-3">
                     <details>
                       <summary className="flex cursor-pointer list-none items-center gap-3">
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm">{i.name}{i.quantity > 1 && <span className="text-stone-500"> × {i.quantity}</span>}</div>
-                          <div className="truncate text-xs text-stone-500">{[i.category, i.notes].filter(Boolean).join(" · ")}</div>
+                          <div className="text-sm">{i.name}{i.quantity > 1 && <span className="text-mocha"> × {i.quantity}</span>}</div>
+                          <div className="truncate text-xs text-mocha">{[i.category, i.notes].filter(Boolean).join(" · ")}</div>
                         </div>
-                        {i.valueCents != null && <div className="text-xs text-stone-500">{money(i.valueCents * i.quantity)}</div>}
+                        {i.valueCents != null && <div className="text-xs text-mocha">{money(i.valueCents * i.quantity)}</div>}
                       </summary>
-                      <form action={updateItem} className="mt-3 space-y-3 rounded-xl bg-stone-50 p-3">
+                      <form action={updateItem} className="mt-3 space-y-3 rounded-xl bg-linen p-3">
                         <input type="hidden" name="id" value={i.id} />
                         <ItemFields item={i} />
                         <div className="flex justify-between">

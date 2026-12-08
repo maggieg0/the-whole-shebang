@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { monthSummary } from "@/lib/money";
 import { addMonths, centsToInput, dateInput, monthLabel, money, shortDate, startOfMonth, today } from "@/lib/format";
-import { AddPanel, Card, Field, PageHeader, ProgressBar } from "@/components/ui";
+import { AddPanel, Card, Field, Kpi, PageHeader, ProgressBar } from "@/components/ui";
 import { addTransaction, deleteCategory, deleteTransaction, saveCategory } from "./actions";
 
 export const metadata = { title: "Money & spending" };
@@ -28,19 +28,19 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader emoji="💰" title="Money & spending" subtitle="Your budget and everything you spend">
+      <PageHeader eyebrow="Finance" title="Expense Management" subtitle="Your budget and everything you spend">
         <div className="flex items-center gap-1 text-sm">
           <Link className="btn-ghost" href={`/money?m=${monthParam(addMonths(month, -1))}`}>‹</Link>
-          <span className="min-w-32 text-center font-medium">{monthLabel(month)}</span>
+          <span className="serif min-w-36 text-center text-lg">{monthLabel(month)}</span>
           <Link className="btn-ghost" href={`/money?m=${monthParam(addMonths(month, 1))}`}>›</Link>
         </div>
       </PageHeader>
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Spent" value={money(s.spent)} />
-        <Stat label="Budget" value={money(s.budgeted)} sub={s.budgeted ? `${money(s.budgeted - s.budgetSpent)} left` : "Set limits below"} />
-        <Stat label="Income" value={money(s.income)} />
-        <Stat label="Income − spending" value={money(left)} tone={left < 0 ? "bad" : "good"} />
+        <Kpi label="Spent" value={money(s.spent)} />
+        <Kpi label="Budget" value={money(s.budgeted)} sub={s.budgeted ? `${money(s.budgeted - s.budgetSpent)} left` : "Set limits below"} />
+        <Kpi label="Income" value={money(s.income)} />
+        <Kpi label="Income − spending" value={money(left)} tone={left < 0 ? "bad" : "good"} />
       </div>
 
       <AddPanel label="Log spending or income" open={isThisMonth && txns.length === 0}>
@@ -80,13 +80,13 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                     <summary className="cursor-pointer list-none">
                       <div className="mb-1 flex justify-between text-sm">
                         <span>{c.name}</span>
-                        <span className={c.monthlyLimitCents && c.spent > c.monthlyLimitCents ? "font-medium text-rose-600" : "text-stone-500"}>
+                        <span className={c.monthlyLimitCents && c.spent > c.monthlyLimitCents ? "font-medium text-rosewood" : "text-mocha"}>
                           {money(c.spent)}{c.monthlyLimitCents ? ` / ${money(c.monthlyLimitCents)}` : ""}
                         </span>
                       </div>
                       {c.monthlyLimitCents > 0 && <ProgressBar value={c.spent} max={c.monthlyLimitCents} />}
                     </summary>
-                    <form action={saveCategory} className="mt-2 flex items-end gap-2 rounded-xl bg-stone-50 p-2">
+                    <form action={saveCategory} className="mt-2 flex items-end gap-2 rounded-xl bg-linen p-2">
                       <input type="hidden" name="id" value={c.id} />
                       <Field label="Name" className="flex-1"><input className="input" name="name" defaultValue={c.name} /></Field>
                       <Field label="Monthly limit" className="w-28"><input className="input" name="limit" inputMode="decimal" defaultValue={centsToInput(c.monthlyLimitCents)} /></Field>
@@ -97,32 +97,32 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                 </li>
               ))}
               {s.uncategorized > 0 && (
-                <li className="flex justify-between text-sm text-stone-500"><span>No category</span><span>{money(s.uncategorized)}</span></li>
+                <li className="flex justify-between text-sm text-mocha"><span>No category</span><span>{money(s.uncategorized)}</span></li>
               )}
             </ul>
-            <form action={saveCategory} className="mt-4 flex items-end gap-2 border-t border-stone-100 pt-3">
+            <form action={saveCategory} className="mt-4 flex items-end gap-2 border-t border-line pt-3">
               <Field label="New category" className="flex-1"><input className="input" name="name" required /></Field>
               <Field label="Limit" className="w-24"><input className="input" name="limit" inputMode="decimal" placeholder="0" /></Field>
               <button className="btn">Add</button>
             </form>
-            <p className="mt-2 text-xs text-stone-400">Tap a category to rename it or change its limit.</p>
+            <p className="mt-2 text-xs text-taupe">Tap a category to rename it or change its limit.</p>
           </Card>
         </div>
 
         <div className="lg:col-span-3">
           <Card title={`Spending log · ${txns.length} entries`}>
             {txns.length === 0 ? (
-              <p className="text-sm text-stone-500">Nothing logged for {monthLabel(month)} yet.</p>
+              <p className="text-sm text-mocha">Nothing logged for {monthLabel(month)} yet.</p>
             ) : (
-              <ul className="-mx-4 divide-y divide-stone-100">
+              <ul className="-mx-4 divide-y divide-line">
                 {txns.map((t) => (
                   <li key={t.id} className="flex items-center gap-3 px-4 py-2">
-                    <div className="w-16 shrink-0 text-xs text-stone-500">{shortDate(t.date)}</div>
+                    <div className="w-16 shrink-0 text-xs text-mocha">{shortDate(t.date)}</div>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm">{t.description}</div>
-                      <div className="text-xs text-stone-500">{t.type === "INCOME" ? "Income" : t.category?.name ?? "No category"}{t.billId ? " · bill" : ""}</div>
+                      <div className="text-xs text-mocha">{t.type === "INCOME" ? "Income" : t.category?.name ?? "No category"}{t.billId ? " · bill" : ""}</div>
                     </div>
-                    <div className={`text-sm font-medium ${t.type === "INCOME" ? "text-emerald-600" : ""}`}>
+                    <div className={`text-sm font-medium ${t.type === "INCOME" ? "text-eucalyptus" : ""}`}>
                       {t.type === "INCOME" ? "+" : ""}{money(t.amountCents)}
                     </div>
                     <form action={deleteTransaction}>
@@ -140,12 +140,12 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   );
 }
 
-function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "good" | "bad" }) {
+function StatOld({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "good" | "bad" }) {
   return (
     <div className="card p-4">
-      <div className="text-xs text-stone-500">{label}</div>
-      <div className={`mt-1 text-xl font-semibold ${tone === "bad" ? "text-rose-600" : tone === "good" ? "text-emerald-600" : ""}`}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-stone-500">{sub}</div>}
+      <div className="text-xs text-mocha">{label}</div>
+      <div className={`mt-1 text-xl font-semibold ${tone === "bad" ? "text-rosewood" : tone === "good" ? "text-eucalyptus" : ""}`}>{value}</div>
+      {sub && <div className="mt-0.5 text-xs text-mocha">{sub}</div>}
     </div>
   );
 }

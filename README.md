@@ -5,15 +5,22 @@ It's a website that also **installs like an app** on a phone or computer.
 
 ## What's in it
 
-| Area | What it does |
+Life is organized like a set of companies ("areas"), each with its own home page of tools. Tools that aren't built yet show as "Coming soon".
+
+| Area | Live now |
 | --- | --- |
-| 🏠 Dashboard | Today's focus (overdue, due today, high priority), this month's spending, bills due in the next 2 weeks, content pipeline, car reminders |
-| 💼 Work · 🏡 Home & chores · ✨ Personal | To-do lists with due dates, priority, notes. Chores can repeat (daily, weekly, monthly, yearly) and come back on their own when checked off |
-| 🎬 Content | A board from Idea → Drafting → Ready → Scheduled → Posted, with platform, post date, link and caption notes |
-| 💰 Money & spending | Monthly budget by category, a spending/income log, month-by-month view |
-| 🧾 Bills | What's overdue, due this week, and later. "Mark paid" logs it in spending and moves it to the next due date |
-| 📦 Inventory | Every item and where it lives, searchable ("where's my…?"), filter by location, optional value |
-| 🚗 Car | Service log per car, odometer, and "coming up" reminders by date or mileage |
+| Work | Work to-dos, My Day |
+| Consumer Core | Content ideas & pipeline, creator to-dos, clients & prospects (each with its own dashboard), dream brands, receivables |
+| Home & Auto | Chores & home to-dos, grocery list, home projects, inventory, car maintenance |
+| Finance | Accounts payable (overdue, next 14 days, 15–30 days, pending charges, paid year to date), expense management & budget, accounts receivable, credit score, 401(k), savings, savings goals |
+| Health & Wellness | Steps, water, sleep, mood, weight, workouts, supplements & meds, doctor & dental, recipes, health to-dos |
+| Personal & Leisure | Personal to-dos, goals, favorite finds, places to go, trips & packing, wish list, books, movies, shows |
+
+Pages across every area: Home (area tiles; your name opens the Executive Dashboard), Executive Dashboard (collage of everything), My Day, Calendar, Operations (routines from daily to yearly), People (directory, birthdays, gift ideas), Vault, Notifications, System Status, Admin (password change, data download).
+
+To add or rearrange tools, edit `src/lib/registry.ts`. Simple lists live in `src/lib/lists.ts` and number trackers in `src/lib/trackers.ts`.
+
+Design: palette of sage, rose, linen and champagne; Cormorant Garamond headings, DM Sans body, Manrope labels and numbers (self-hosted).
 
 Sign-in: the first visit asks you to create the one account. After that, sign-up turns itself off.
 
@@ -48,7 +55,7 @@ npx prisma migrate dev    # create tables
 npm run dev               # http://localhost:3000
 ```
 
-- `src/lib/sections.ts` lists every area; nav and dashboard read from it.
+- `src/lib/registry.ts` maps every area and tool; nav, area pages and the home screen read from it.
 - Each area lives in `src/app/(app)/<area>/` with a `page.tsx` and an `actions.ts`.
 - Money is stored in cents; calendar dates are stored at midnight UTC.
 - Native app later: the data layer is plain Postgres, so an Expo app can be added on top with an API.

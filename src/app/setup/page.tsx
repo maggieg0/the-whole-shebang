@@ -12,7 +12,7 @@ export default async function SetupPage() {
   return (
     <AuthShell title="Welcome!" subtitle="Create the one account for this app">
       <AuthForm action={setup} submit="Create account" withName />
-      <p className="mt-4 text-xs text-stone-500">
+      <p className="mt-4 text-xs text-mocha">
         Once this account exists, sign-up turns off, so nobody else can make one.
       </p>
     </AuthShell>

@@ -1,11 +1,14 @@
 import { REPEAT_LABEL, type RepeatKind } from "@/lib/format";
 import { Field } from "./ui";
+import { AREAS } from "@/lib/registry";
 
 export function TaskFields({
   defaults,
   placeholder,
+  areaPicker,
 }: {
-  defaults?: { title: string; notes: string; dueDate: string; priority: number; repeat: RepeatKind };
+  defaults?: { title: string; notes: string; dueDate: string; priority: number; repeat: RepeatKind; timeOfDay?: string | null };
+  areaPicker?: boolean;
   placeholder?: string;
 }) {
   return (
@@ -13,6 +16,13 @@ export function TaskFields({
       <Field label="What needs doing?" className="sm:col-span-6">
         <input className="input" name="title" required defaultValue={defaults?.title} placeholder={placeholder} />
       </Field>
+      {areaPicker && (
+        <Field label="Area" className="sm:col-span-6">
+          <select className="input" name="area" defaultValue="PERSONAL">
+            {AREAS.map((a) => <option key={a.slug} value={a.taskArea}>{a.title}</option>)}
+          </select>
+        </Field>
+      )}
       <Field label="Due" className="sm:col-span-2">
         <input className="input" type="date" name="dueDate" defaultValue={defaults?.dueDate} />
       </Field>
@@ -30,7 +40,15 @@ export function TaskFields({
           ))}
         </select>
       </Field>
-      <Field label="Notes" className="sm:col-span-6">
+      <Field label="Time of day" className="sm:col-span-2">
+        <select className="input" name="timeOfDay" defaultValue={defaults?.timeOfDay ?? ""}>
+          <option value="">Any time</option>
+          <option value="MORNING">Morning</option>
+          <option value="MIDDAY">Midday</option>
+          <option value="EVENING">Evening / night</option>
+        </select>
+      </Field>
+      <Field label="Notes" className="sm:col-span-4">
         <textarea className="input" name="notes" rows={2} defaultValue={defaults?.notes} />
       </Field>
     </div>

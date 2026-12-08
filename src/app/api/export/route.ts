@@ -1,0 +1,29 @@
+import { getUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  const user = await getUser();
+  if (!user) return new Response("Sign in first", { status: 401 });
+  const where = { userId: user.id };
+  const data = {
+    exportedAt: new Date().toISOString(),
+    user,
+    tasks: await db.task.findMany({ where }),
+    content: await db.contentItem.findMany({ where }),
+    clients: await db.client.findMany({ where }),
+    receivables: await db.receivable.findMany({ where }),
+    budgetCategories: await db.budgetCategory.findMany({ where }),
+    transactions: await db.transaction.findMany({ where }),
+    bills: await db.bill.findMany({ where }),
+    inventory: await db.inventoryItem.findMany({ where }),
+    vehicles: await db.vehicle.findMany({ where, include: { records: true } }),
+    people: await db.contact.findMany({ where }),
+    lists: await db.listItem.findMany({ where }),
+    trackers: await db.metricLog.findMany({ where }),
+  };
+  return new Response(JSON.stringify(data, null, 2), {
+    headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="whole-shebang-${new Date().toISOString().slice(0, 10)}.json"` },
+  });
+}

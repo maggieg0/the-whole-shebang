@@ -16,8 +16,8 @@ export default async function LoginPage() {
     <AuthShell title="The Whole Shebang" subtitle="Sign in to your command center">
       <AuthForm action={login} submit="Sign in" />
       {!hasAccount && (
-        <p className="mt-4 text-center text-sm text-stone-500">
-          First time here? <Link className="font-medium text-brand-600" href="/setup">Create your account</Link>
+        <p className="mt-4 text-center text-sm text-mocha">
+          First time here? <Link className="font-medium text-rosewood" href="/setup">Create your account</Link>
         </p>
       )}
     </AuthShell>

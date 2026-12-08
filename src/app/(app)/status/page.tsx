@@ -41,7 +41,7 @@ export default async function StatusPage() {
     { name: "Time zone", ok: true, detail: TZ },
     { name: "Weather", ok: true, detail: `Open-Meteo · ${home}` },
   ];
-  const integrations = ["Gmail", "Outlook (MedWorks)", "Outlook (ThrIV)", "iCloud Mail", "Google / Outlook / iCloud calendars", "Phone push notifications", "Text messages", "Bank & card feeds", "ShopMy", "LTK", "Amazon Storefront", "Instagram", "TikTok", "Pinterest", "YouTube", "Document storage (Vault)"];
+  const integrations = ["Phone push notifications", "Text messages", "Bank & card feeds", "ShopMy", "LTK", "Amazon Storefront", "Instagram", "TikTok", "Pinterest", "YouTube", "Document storage (Vault)"];
 
   return (
     <>

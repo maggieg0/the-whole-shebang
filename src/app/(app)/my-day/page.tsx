@@ -9,11 +9,13 @@ import { TaskRow } from "@/components/TaskRow";
 import { addTask } from "../tasks/actions";
 import { logMetric } from "../track/actions";
 import { AREAS } from "@/lib/registry";
-import { getWeather, PLACE_SELECT, weatherPlace } from "@/lib/weather";
+import { findCity, getWeather, PLACE_SELECT, weatherPlace } from "@/lib/weather";
+import { travelCityFor } from "@/lib/connect/travel";
 import { Icon } from "@/components/Icon";
 import { CityForm } from "@/components/CityForm";
 import { endTravel } from "./actions";
 import { JournalForm } from "@/components/JournalForm";
+import { DailyBrief } from "@/components/connect/DailyBrief";
 
 export const metadata = { title: "My Day" };
 
@@ -31,10 +33,17 @@ export default async function MyDay() {
     db.user.findUnique({ where: { id: user.id }, select: PLACE_SELECT }),
     db.journalEntry.findUnique({ where: { userId_date: { userId: user.id, date: t } } }),
   ]);
-  const place = weatherPlace(me, t);
+  let place = weatherPlace(me, t);
+  let tripNote: string | null = null;
+  if (!place.traveling) {
+    // No trip typed in: check the connected calendars for one.
+    const trip = await travelCityFor(user.id).catch(() => null);
+    const found = trip?.away ? await findCity(trip.city) : null;
+    if (found) { place = { name: found.name, latitude: found.latitude, longitude: found.longitude, traveling: false, until: null }; tripNote = trip!.reason; }
+  }
   const weather = await getWeather(place.latitude, place.longitude);
   const doneToday = await db.task.count({ where: { userId: user.id, done: true, doneAt: { gte: new Date(Date.now() - 24 * 3600 * 1000) } } });
-  const schedule = (events.get(dayKey(t)) ?? []).filter((e) => e.kind !== "Task");
+  const schedule = (events.get(dayKey(t)) ?? []).filter((e) => e.kind !== "Task" && e.kind !== "Meeting"); // meetings are in the daily brief
   const times = [["MORNING", "Morning"], ["MIDDAY", "Midday"], ["EVENING", "Evening & night"], ["", "Any time"]] as const;
   const total = routines.length + todos.length + doneToday;
   const m = (k: string) => metrics.find((x) => x.metric === k)?.value;
@@ -65,6 +74,8 @@ export default async function MyDay() {
         )}
         </div>
       </div>
+
+      <div className="mb-5"><DailyBrief userId={user.id} /></div>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
@@ -100,7 +111,6 @@ export default async function MyDay() {
             {schedule.length === 0 ? <p className="text-sm text-mocha">Nothing else on the calendar today.</p> : (
               <div className="space-y-1">{schedule.map((e, i) => <Link key={i} href={e.href} className={`block rounded-lg px-2 py-1.5 text-sm ${KIND_STYLE[e.kind]}`}>{e.title}</Link>)}</div>
             )}
-            <p className="mt-3 text-xs text-taupe">Google and Outlook calendar sync is coming soon.</p>
           </Card>
           <Card title="Check-in">
             <div className="space-y-3">
@@ -130,24 +140,14 @@ export default async function MyDay() {
           <Card title="Journal" href="/journal">
             <JournalForm entry={entry} date={t} />
           </Card>
-          <Card title="Daily brief">
-            <p className="text-sm text-mocha">Coming soon, once your email and calendars are connected. Each morning it will gather:</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-mocha">
-              <li>Meetings, appointments and events on your calendars</li>
-              <li>Deadlines and due dates mentioned in email that aren't done yet</li>
-              <li>Urgent, high-priority email that needs a fast reply</li>
-              <li>Everything due today from every area of the app</li>
-            </ul>
-            <p className="mt-2 text-[11px] text-taupe">From Gmail, both work Outlook accounts and iCloud. Promos and newsletters stay out.</p>
-          </Card>
           <Card title="Weather">
             <p className="mb-3 text-sm text-mocha">
               {weather ? "Showing" : "Weather is unavailable right now for"} {place.name}
-              {place.traveling ? <> while you're traveling, through {shortDate(place.until)}. Back to {weatherPlace({ ...me!, travelCity: null }, t).name.split(",")[0]} after that.</> : "."}
+              {tripNote ? <> for your trip on the calendar ({tripNote}).</> : place.traveling ? <> while you're traveling, through {shortDate(place.until)}. Back to {weatherPlace({ ...me!, travelCity: null }, t).name.split(",")[0]} after that.</> : "."}
             </p>
             {place.traveling && <form action={endTravel} className="mb-3"><button className="btn-ghost text-xs">I'm home, switch back</button></form>}
             <CityForm mode="travel" />
-            <p className="mt-2 text-[11px] text-taupe">Once your calendar is connected, trips on it will switch the city for you.</p>
+            <p className="mt-2 text-[11px] text-taupe">Trips on your connected calendars switch the city on their own. Use this for anything that isn't on a calendar.</p>
             <details className="mt-2 text-xs text-mocha"><summary className="cursor-pointer">Change home city</summary><div className="mt-2"><CityForm current={weatherPlace({ ...me!, travelCity: null }, t).name} /></div></details>
           </Card>
         </div>

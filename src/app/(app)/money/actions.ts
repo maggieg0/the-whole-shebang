@@ -1,4 +1,5 @@
 "use server";
+import { looksUnnecessary } from "@/lib/spending";
 import { revalidatePath } from "next/cache";
 import type { TxnType } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -25,8 +26,18 @@ export async function addTransaction(form: FormData) {
       type,
       date: parseDate(form.get("date")) ?? today(),
       categoryId: type === "EXPENSE" ? await ownCategory(user.id, str(form.get("categoryId"))) : null,
+      unnecessary: type === "EXPENSE" && (form.get("unnecessary") === "on" || looksUnnecessary(description)),
     },
   });
+  revalidatePath("/", "layout");
+}
+
+/** Flags or unflags a purchase as unnecessary spending. */
+export async function toggleUnnecessary(form: FormData) {
+  const user = await requireUser();
+  const t = await db.transaction.findFirst({ where: { id: str(form.get("id")), userId: user.id } });
+  if (!t) return;
+  await db.transaction.update({ where: { id: t.id }, data: { unnecessary: !t.unnecessary } });
   revalidatePath("/", "layout");
 }
 

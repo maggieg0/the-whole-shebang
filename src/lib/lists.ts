@@ -17,6 +17,8 @@ export type ListConfig = {
   extraLabel?: string; // adds a short text field with this label
   link2Label?: string; // adds a second link field with this label
   note?: string; // a standing note shown on the page
+  inventoryPick?: boolean; // link each entry to an inventory item
+  withPrice?: boolean; // price tracking (current and target price)
 };
 
 export const LISTS: ListConfig[] = [
@@ -27,7 +29,7 @@ export const LISTS: ListConfig[] = [
   { key: "shows", title: "Shows", area: "personal", blurb: "Series to start or finish", itemLabel: "Show", categoryLabel: "Where to watch", doneLabel: "Finished", withRating: true },
   { key: "places", title: "Places to Go", area: "personal", blurb: "Trips, restaurants, shops and spots nearby", itemLabel: "Place", categoryLabel: "Kind", categories: ["Big trip", "Weekend trip", "Restaurant", "Coffee", "Shop", "Activity"], doneLabel: "Been", withLink: true, withRating: true },
   { key: "packing", title: "Trips & Packing", area: "personal", blurb: "Packing lists for upcoming trips", itemLabel: "Item", categoryLabel: "Trip", doneLabel: "Packed" },
-  { key: "wishlist", title: "Wish List", area: "personal", blurb: "Things you want to buy or make", itemLabel: "Item", categoryLabel: "Kind", doneLabel: "Got it", withLink: true },
+  { key: "wishlist", title: "Wish List", area: "personal", blurb: "Things you want, with price tracking: set the price you'd pay and get an alert when it drops", itemLabel: "Item", categoryLabel: "Kind", doneLabel: "Got it", withLink: true, withPrice: true },
   { key: "someday", title: "Someday / Maybe", area: "personal", blurb: "Ideas and dreams that aren't for now, so they stop living in your head", itemLabel: "Idea", categoryLabel: "Kind", categories: ["Trip", "Project", "Learn", "Buy", "Experience", "Business"], doneLabel: "Doing it", withLink: true },
   { key: "prayers", title: "Prayer Requests", area: "personal", blurb: "Who and what you're praying for, and when prayers are answered", itemLabel: "Prayer request", categoryLabel: "For", categories: ["Family", "Friends", "Church", "Myself", "Work", "World"], doneLabel: "Answered", dateLabel: "Date" },
   { key: "goals", title: "Goals", area: "personal", blurb: "Bigger goals for the year", itemLabel: "Goal", categoryLabel: "Area of life", categories: ["Faith", "Health", "Money", "Career", "Creator", "Home", "Relationships", "Fun"], doneLabel: "Achieved" },
@@ -43,6 +45,10 @@ export const LISTS: ListConfig[] = [
   { key: "returns", title: "Returns & Warranties", area: "home", blurb: "Return-by dates and warranty end dates, with reminders before they pass", itemLabel: "Item", categoryLabel: "Kind", categories: ["Return", "Exchange", "Warranty", "Price adjustment"], doneLabel: "Handled", dateLabel: "Deadline", warnDays: 5, pastLabel: "Deadline passed", withLink: true, linkLabel: "Order or receipt link" },
   { key: "packages", title: "Package Tracking", area: "home", blurb: "Orders on the way: carrier, tracking link and when they should arrive", itemLabel: "Order", categoryLabel: "Carrier", categories: ["UPS", "USPS", "FedEx", "Amazon", "DHL", "Other"], doneLabel: "Delivered", dateLabel: "Expected", warnDays: 1, pastLabel: "Late, expected", withLink: true, linkLabel: "Tracking link" },
   { key: "renewals", title: "Renewals", area: "home", blurb: "Car registration, license or ID, passport and anything else that expires", itemLabel: "Renewal", categoryLabel: "Kind", categories: ["Car registration", "Driver's license / ID", "Passport", "Car insurance", "Professional license", "Other"], doneLabel: "Renewed", dateLabel: "Expires", warnDays: 60, pastLabel: "Expired", withLink: true, linkLabel: "Where to renew" },
+  { key: "apartment-search", title: "Apartment Search", area: "home", blurb: "Places to look at: rent, neighborhood, tour dates and how you liked them", itemLabel: "Place", categoryLabel: "Neighborhood", extraLabel: "Rent", doneLabel: "Ruled out", dateLabel: "Tour", withLink: true, withRating: true },
+  { key: "lending", title: "Lent & Borrowed", area: "home", blurb: "What you've lent out (or borrowed), to whom, and when it should come back", itemLabel: "Item", categoryLabel: "Lent or borrowed", categories: ["Lent to", "Borrowed from"], extraLabel: "Person", doneLabel: "Returned", dateLabel: "Due back", warnDays: 3, pastLabel: "Overdue, due back", inventoryPick: true },
+  { key: "vaccines", title: "Vaccines", area: "health", blurb: "Every shot, when you got it and when the next is due", itemLabel: "Vaccine", categoryLabel: "Kind", categories: ["Flu", "COVID-19", "Tdap / Tetanus", "HPV", "Hepatitis A", "Hepatitis B", "MMR", "Shingles", "Pneumonia", "Travel", "Other"], extraLabel: "Where / lot #", dateLabel: "Given" },
+  { key: "checkups", title: "Checkup History", area: "health", blurb: "Physicals, dental cleanings, eye exams, screenings and results", itemLabel: "Visit", categoryLabel: "Kind", categories: ["Physical", "Well-woman", "Dental cleaning", "Eye exam", "Dermatology", "Bloodwork", "Mammogram", "Specialist"], extraLabel: "Doctor", dateLabel: "Date", withLink: true },
   { key: "rooms", title: "Apartment Rooms", area: "home", blurb: "Rooms and spots for the inventory map", itemLabel: "Room", categoryLabel: "Floor", },
   // Consumer Core
   { key: "brand-gifting", title: "Brand Gifting", area: "consumer", blurb: "PR packages and gifted products: tracking, what's owed, and when it's posted", itemLabel: "Package or product", categoryLabel: "Brand", doneLabel: "Posted", dateLabel: "Post by", warnDays: 3, pastLabel: "Overdue, post by", withLink: true, linkLabel: "Tracking or product link" },

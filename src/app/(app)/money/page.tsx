@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { monthSummary } from "@/lib/money";
 import { addMonths, centsToInput, dateInput, monthLabel, money, shortDate, startOfMonth, today } from "@/lib/format";
 import { AddPanel, Card, Field, Kpi, PageHeader, ProgressBar } from "@/components/ui";
-import { addTransaction, deleteCategory, deleteTransaction, saveCategory } from "./actions";
+import { addTransaction, deleteCategory, deleteTransaction, saveCategory, toggleUnnecessary } from "./actions";
 
 export const metadata = { title: "Money & spending" };
 
@@ -120,11 +120,17 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                     <div className="w-16 shrink-0 text-xs text-mocha">{shortDate(t.date)}</div>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm">{t.description}</div>
-                      <div className="text-xs text-mocha">{t.type === "INCOME" ? "Income" : t.category?.name ?? "No category"}{t.billId ? " · bill" : ""}</div>
+                      <div className="text-xs text-mocha">{t.type === "INCOME" ? "Income" : t.category?.name ?? "No category"}{t.billId ? " · bill" : ""}{t.unnecessary ? <span className="ml-1 text-rosewood">· unnecessary</span> : null}</div>
                     </div>
                     <div className={`text-sm font-medium ${t.type === "INCOME" ? "text-eucalyptus" : ""}`}>
                       {t.type === "INCOME" ? "+" : ""}{money(t.amountCents)}
                     </div>
+                    {t.type === "EXPENSE" && (
+                      <form action={toggleUnnecessary}>
+                        <input type="hidden" name="id" value={t.id} />
+                        <button title={t.unnecessary ? "Not unnecessary" : "Flag as unnecessary"} className={`btn-ghost px-1.5 text-[11px] ${t.unnecessary ? "text-rosewood" : "text-taupe"}`}>{t.unnecessary ? "Unflag" : "Flag"}</button>
+                      </form>
+                    )}
                     <form action={deleteTransaction}>
                       <input type="hidden" name="id" value={t.id} />
                       <button aria-label="Delete" className="btn-danger">✕</button>

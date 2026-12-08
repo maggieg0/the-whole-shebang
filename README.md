@@ -18,6 +18,10 @@ Life is organized like a set of companies ("areas"), each with its own home page
 
 Pages across every area: Home (area tiles; your name opens the Executive Dashboard), Executive Dashboard (collage of everything), My Day (weather, routines, to-dos, check-in, journal), Calendar, Operations (routines from daily to yearly), Routines, Inbox (everything from the + quick-add button), People (directory, birthdays, gift ideas), Notes, Vault, Notifications, System Status, Admin (password change, data download).
 
+v0.4 adds: Insurance Hub, Emergency Info, Symptom Log, vaccines and checkups, lease and rent, apartment search, credit card payoff, net worth, unnecessary spending, wish list price tracking, lending, closet and outfits, gift history, memory book (with journal photos and On This Day), content calendar, growth and posting streaks, brand contacts, rate card, a shareable media kit (`/kit/<private link>`), morning and Sunday texts, and search across everything.
+
+**Texts** need a Twilio account. Add `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` to the app's Railway variables, then turn texts on at Admin → Text Messages. The app sends them on its own (it checks every 10 minutes).
+
 Weather comes from Open-Meteo (no key). It shows Birmingham, AL unless you set a home city or a trip city on My Day.
 
 To add or rearrange tools, edit `src/lib/registry.ts`. Simple lists live in `src/lib/lists.ts` and number trackers in `src/lib/trackers.ts`.

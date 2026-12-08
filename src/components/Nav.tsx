@@ -99,6 +99,7 @@ export function Shell({ name, alertCount, inboxCount, logout, quickAdd, children
           <Link href="/executive" className="btn-ghost hidden sm:inline-flex"><Icon name="layout" size={15} /> Executive Dashboard</Link>
           <Link href="/" className="serif text-lg text-espresso sm:hidden">The Whole Shebang</Link>
           <div className="ml-auto flex items-center gap-1.5">
+            <Link href="/search" aria-label="Search" title="Search everything" className="btn-ghost"><Icon name="search" size={18} /></Link>
             <QuickAdd action={quickAdd} count={inboxCount} />
             <Link href="/notifications" aria-label="Notifications" className="btn-ghost relative">
               <Icon name="bell" size={18} />

@@ -46,7 +46,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   if (g) where.group = g;
   if (q) where.OR = ["name", "relation", "phone", "email", "address", "notes"].map((f) => ({ [f]: { contains: q, mode: "insensitive" } }));
   const [people, all] = await Promise.all([
-    db.contact.findMany({ where, orderBy: { name: "asc" } }),
+    db.contact.findMany({ where, orderBy: { name: "asc" }, include: { gifts: { orderBy: { date: { sort: "desc", nulls: "last" } }, take: 5 } } }),
     db.contact.findMany({ where: { userId: user.id }, select: { id: true, name: true, group: true, birthday: true, giftIdeas: true } }),
   ]);
   const groups = [...new Set([...CONTACT_GROUPS, ...all.map((p) => p.group)])];
@@ -54,7 +54,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   for (const p of all) counts.set(p.group, (counts.get(p.group) ?? 0) + 1);
   const t = today();
   const upcoming = all.filter((p) => p.birthday).map((p) => ({ ...p, next: nextBirthday(p.birthday!) })).filter((p) => p.next <= addDays(t, 60)).sort((a, b) => a.next.getTime() - b.next.getTime());
-  const byGroup = new Map<string, Contact[]>();
+  const byGroup = new Map<string, (typeof people)[number][]>();
   for (const p of people) byGroup.set(p.group, [...(byGroup.get(p.group) ?? []), p]);
 
   return (
@@ -105,6 +105,12 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                             </span>
                           </span>
                         </summary>
+                        <div className="mt-3 border-t border-line pt-3 text-xs">
+                          <div className="mb-1 flex justify-between"><span className="eyebrow">Gift history</span><Link href={`/gifts?p=${p.id}`} className="link">All gifts for {p.name.split(" ")[0]}</Link></div>
+                          {p.gifts.length === 0 ? <p className="text-mocha">None logged yet.</p> : (
+                            <ul className="space-y-0.5 text-mocha">{p.gifts.map((g) => <li key={g.id}>{g.given ? "" : "Idea: "}{g.item}{g.occasion ? ` · ${g.occasion}` : ""}{g.date ? ` · ${g.date.getUTCFullYear()}` : ""}</li>)}</ul>
+                          )}
+                        </div>
                         <form action={saveContact} className="mt-3 space-y-3 border-t border-line pt-3">
                           <input type="hidden" name="id" value={p.id} />
                           <ContactFields c={p} groups={groups} />

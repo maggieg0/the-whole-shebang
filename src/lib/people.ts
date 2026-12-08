@@ -8,4 +8,4 @@ export function nextBirthday(b: Date): Date {
   return d;
 }
 
-export const CONTACT_GROUPS = ["Family", "Friends", "Church", "Work", "Consumer Core", "Services", "Doctors"];
+export const CONTACT_GROUPS = ["Family", "Friends", "Church", "Work", "Brands", "Consumer Core", "Services", "Doctors"];

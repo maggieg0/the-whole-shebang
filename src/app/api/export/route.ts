@@ -26,6 +26,13 @@ export async function GET() {
     weeklyReviews: await db.weeklyReview.findMany({ where }),
     notes: await db.note.findMany({ where }),
     inbox: await db.inboxItem.findMany({ where }),
+    infoCards: (await db.infoCard.findMany({ where })).map((c) => ({ ...c, data: c.key === "mediakit" ? { ...(c.data as object), token: undefined } : c.data })),
+    insurance: await db.insurancePolicy.findMany({ where }),
+    moneyAccounts: await db.moneyAccount.findMany({ where, include: { balances: true } }),
+    symptoms: await db.symptomLog.findMany({ where }),
+    gifts: await db.gift.findMany({ where }),
+    outfits: await db.outfit.findMany({ where }),
+    photos: await db.photo.findMany({ where, select: { id: true, kind: true, refDate: true, caption: true, createdAt: true } }),
   };
   return new Response(JSON.stringify(data, null, 2), {
     headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="whole-shebang-${new Date().toISOString().slice(0, 10)}.json"` },

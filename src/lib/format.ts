@@ -156,3 +156,8 @@ export function weekdayName(d: Date) {
 export function longDate(d: Date) {
   return d.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
 }
+
+/** The current time of day in the app's time zone, as "HH:MM" for a time input. */
+export function dayLabelTime() {
+  return new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false });
+}

@@ -42,6 +42,13 @@ model User {
   notes        Note[]
   inbox        InboxItem[]
   mailAccounts MailAccount[]
+  infoCards    InfoCard[]
+  policies     InsurancePolicy[]
+  moneyAccounts MoneyAccount[]
+  symptoms     SymptomLog[]
+  gifts        Gift[]
+  outfits      Outfit[]
+  photos       Photo[]
 }
 
 enum TaskArea {
@@ -126,6 +133,7 @@ enum TxnType {
 }
 
 model Transaction {
+  unnecessary Boolean       @default(false) // DoorDash and other spending you'd like less of
   id          String          @id @default(cuid())
   userId      String
   user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -224,6 +232,11 @@ model Contact {
   address   String?
   birthday  DateTime? // year 2000 used when the year is unknown
   giftIdeas String?
+  company   String? // for brand contacts
+  role      String?
+  instagram String?
+  clientId  String? // the Consumer Core client they work for
+  gifts     Gift[]
   notes     String?
   createdAt DateTime  @default(now())
 
@@ -288,6 +301,10 @@ model ListItem {
   link      String?
   link2     String? // a second link (e.g. the password manager entry)
   extra     String? // an extra text field (e.g. username), labelled per list
+  refId     String? // links to another record (e.g. the inventory item that was lent)
+  priceCents  Int? // current price (wish list price tracking)
+  targetCents Int? // price you'd buy at
+  priceCheckedAt DateTime?
   notes     String?
   done      Boolean  @default(false)
   rating    Int?
@@ -433,4 +450,134 @@ model ExternalEvent {
 
   @@unique([accountId, externalId])
   @@index([accountId, start])
+}
+
+/// Small free-form cards kept as JSON: emergency info, lease details, media kit, rate card, settings.
+model InfoCard {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String
+  data      Json
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, key])
+}
+
+model InsurancePolicy {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind           String // CAR, HEALTH, DENTAL, VISION, GAP, RENTERS, LIFE, DISABILITY, OTHER
+  carrier        String
+  planName       String?
+  policyNumber   String?
+  memberId       String?
+  groupNumber    String?
+  phone          String?
+  website        String?
+  premiumCents   Int?
+  premiumRepeat  String? // MONTHLY, BIWEEKLY (paycheck), YEARLY…
+  deductibleCents Int?
+  oopMaxCents    Int?
+  startDate      DateTime?
+  endDate        DateTime?
+  coverage       Json? // { [benefit]: { status: "YES"|"NO"|"PARTIAL"|"UNKNOWN", note } }
+  notes          String?
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, kind])
+}
+
+/// Anything with a balance: credit cards, savings, checking, retirement, loans, property.
+model MoneyAccount {
+  id              String           @id @default(cuid())
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  kind            String // CARD, CASH, SAVINGS, INVESTMENT, RETIREMENT, PROPERTY, LOAN, OTHER_ASSET, OTHER_DEBT
+  limitCents      Int?
+  aprBps          Int? // 2499 = 24.99%
+  minPaymentCents Int?
+  dueDay          Int?
+  active          Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  balances        AccountBalance[]
+}
+
+model AccountBalance {
+  id          String       @id @default(cuid())
+  accountId   String
+  account     MoneyAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  date        DateTime
+  cents       Int
+
+  @@index([accountId, date])
+}
+
+model SymptomLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime
+  time      String? // "14:30"
+  symptom   String
+  severity  String? // depends on the symptom (Mild / Medium / Heavy migraine, Bristol type…)
+  location  String? // body area, e.g. left shin for a bruise
+  duration  String?
+  triggers  String?
+  relief    String? // what helped
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+model Gift {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contactId String?
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  recipient String // name, kept even if the person is removed
+  item      String
+  occasion  String?
+  date      DateTime?
+  priceCents Int?
+  link      String?
+  reaction  String? // how it landed
+  given     Boolean  @default(true) // false = an idea not given yet
+  createdAt DateTime @default(now())
+
+  @@index([userId, contactId])
+}
+
+model Outfit {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  occasion  String?
+  date      DateTime? // last worn
+  pieceIds  String[] // inventory item ids
+  rating    Int?
+  notes     String?
+  photoId   String?
+  createdAt DateTime @default(now())
+}
+
+/// Photos are rare and small (resized in the browser), so they live in the database.
+model Photo {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // JOURNAL, OUTFIT, MEDIAKIT
+  refDate   DateTime? // journal day
+  caption   String?
+  mime      String
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([userId, kind, refDate])
 }

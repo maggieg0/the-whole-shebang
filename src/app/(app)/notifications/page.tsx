@@ -48,8 +48,8 @@ export default async function NotificationsPage() {
             <ul className="space-y-3 text-sm">
               <li className="flex items-center justify-between"><span>In the app</span><span className="pill bg-mist text-olive">On</span></li>
               <li className="flex items-center justify-between"><span>Phone push notifications</span><span className="pill bg-champagne/60 text-taupe">Coming soon</span></li>
-              <li className="flex items-center justify-between"><span>Text message</span><span className="pill bg-champagne/60 text-taupe">Coming soon</span></li>
-              <li className="flex items-center justify-between"><span>Morning summary</span><span className="pill bg-champagne/60 text-taupe">Coming soon</span></li>
+              <li className="flex items-center justify-between"><span>Morning brief by text</span><Link href="/texts" className="pill bg-champagne/60 text-rosewood">Set up</Link></li>
+              <li className="flex items-center justify-between"><span>Sunday digest by text</span><Link href="/texts" className="pill bg-champagne/60 text-rosewood">Set up</Link></li>
             </ul>
           </Card>
           <Card title="What triggers one">

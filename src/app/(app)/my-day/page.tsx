@@ -9,6 +9,7 @@ import { TaskRow } from "@/components/TaskRow";
 import { addTask } from "../tasks/actions";
 import { logMetric } from "../track/actions";
 import { AREAS } from "@/lib/registry";
+import { DailyBrief } from "@/components/connect/DailyBrief";
 
 export const metadata = { title: "My Day" };
 
@@ -23,7 +24,7 @@ export default async function MyDay() {
     db.metricLog.findMany({ where: { userId: user.id, date: t, metric: { in: ["water", "steps", "mood", "sleep"] } } }),
   ]);
   const doneToday = await db.task.count({ where: { userId: user.id, done: true, doneAt: { gte: new Date(Date.now() - 24 * 3600 * 1000) } } });
-  const schedule = (events.get(dayKey(t)) ?? []).filter((e) => e.kind !== "Task");
+  const schedule = (events.get(dayKey(t)) ?? []).filter((e) => e.kind !== "Task" && e.kind !== "Meeting"); // meetings are in the daily brief
   const times = [["MORNING", "Morning"], ["MIDDAY", "Midday"], ["EVENING", "Evening & night"], ["", "Any time"]] as const;
   const total = routines.length + todos.length + doneToday;
   const m = (k: string) => metrics.find((x) => x.metric === k)?.value;
@@ -43,6 +44,8 @@ export default async function MyDay() {
           </div>
         )}
       </div>
+
+      <div className="mb-5"><DailyBrief userId={user.id} /></div>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
@@ -78,7 +81,6 @@ export default async function MyDay() {
             {schedule.length === 0 ? <p className="text-sm text-mocha">Nothing else on the calendar today.</p> : (
               <div className="space-y-1">{schedule.map((e, i) => <Link key={i} href={e.href} className={`block rounded-lg px-2 py-1.5 text-sm ${KIND_STYLE[e.kind]}`}>{e.title}</Link>)}</div>
             )}
-            <p className="mt-3 text-xs text-taupe">Google and Outlook calendar sync is coming soon.</p>
           </Card>
           <Card title="Check-in">
             <div className="space-y-3">
@@ -102,9 +104,6 @@ export default async function MyDay() {
                 </div>
               </form>
             </div>
-          </Card>
-          <Card title="Email">
-            <p className="text-sm text-mocha">Coming soon: your important email from every inbox, with promos and newsletters filtered out.</p>
           </Card>
         </div>
       </div>

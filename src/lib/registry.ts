@@ -48,8 +48,8 @@ export const AREAS: Area[] = [
         soon("Alabama Heart", "Its own space once work is split out"),
       ] },
       { title: "Connections", modules: [
-        soon("Work Email", "Important mail only, promos and newsletters filtered out"),
-        soon("Work Calendar", "Outlook or Google calendar on My Day"),
+        { title: "Work Email", blurb: "Important mail only, promos and newsletters filtered out", href: "/connections" },
+        { title: "Work Calendar", blurb: "Outlook or Google calendar on My Day", href: "/connections" },
       ] },
     ],
   },

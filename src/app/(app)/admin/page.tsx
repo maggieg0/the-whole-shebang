@@ -12,7 +12,7 @@ export default async function AdminPage() {
       <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <ModuleCard m={{ title: "Notifications", blurb: "Everything that needs you, across every area", href: "/notifications" }} />
         <ModuleCard m={{ title: "System Status", blurb: "Health of the app, database and connections", href: "/status" }} />
-        <ModuleCard m={{ title: "Integrations", blurb: "Connect email, calendars, banks and creator platforms" }} />
+        <ModuleCard m={{ title: "Email & Calendars", blurb: "Connect Gmail, Outlook and iCloud for your daily brief", href: "/connections" }} />
         <ModuleCard m={{ title: "Shared Access", blurb: "Let someone else see a part of your life, read-only" }} />
       </div>
       <div className="grid gap-5 lg:grid-cols-3">

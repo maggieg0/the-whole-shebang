@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { nextOccurrence, optStr, parseDate, parseMoney, str, today } from "@/lib/format";
 
-const REPEATS: Repeat[] = ["NONE", "WEEKLY", "MONTHLY", "YEARLY"];
+const REPEATS: Repeat[] = ["NONE", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY"];
 
 async function fields(userId: string, form: FormData) {
   const repeat = str(form.get("repeat")) as Repeat;
@@ -62,5 +62,22 @@ export async function payBill(form: FormData) {
 export async function deleteBill(form: FormData) {
   const user = await requireUser();
   await db.bill.deleteMany({ where: { id: str(form.get("id")), userId: user.id } });
+  revalidatePath("/", "layout");
+}
+
+export async function addPending(form: FormData) {
+  const user = await requireUser();
+  const amount = parseMoney(form.get("amount"));
+  const description = str(form.get("description"));
+  if (!amount || !description) return;
+  const catId = str(form.get("categoryId"));
+  const cat = catId ? await db.budgetCategory.findFirst({ where: { id: catId, userId: user.id } }) : null;
+  await db.transaction.create({ data: { userId: user.id, description, amountCents: Math.abs(amount), type: "EXPENSE", pending: true, date: today(), categoryId: cat?.id ?? null } });
+  revalidatePath("/", "layout");
+}
+
+export async function clearPending(form: FormData) {
+  const user = await requireUser();
+  await db.transaction.updateMany({ where: { id: str(form.get("id")), userId: user.id }, data: { pending: false } });
   revalidatePath("/", "layout");
 }

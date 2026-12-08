@@ -36,7 +36,7 @@ export function AuthForm({
           autoComplete={withName ? "new-password" : "current-password"}
         />
       </div>
-      {state?.error && <p className="text-sm text-rose-600">{state.error}</p>}
+      {state?.error && <p className="text-sm text-rosewood">{state.error}</p>}
       <button className="btn w-full py-2.5" disabled={pending}>{pending ? "One sec…" : submit}</button>
     </form>
   );

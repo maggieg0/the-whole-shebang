@@ -1,23 +1,47 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-brand-50: #fdf4ff;
-  --color-brand-100: #fae8ff;
-  --color-brand-500: #c026d3;
-  --color-brand-600: #a21caf;
-  --color-brand-700: #86198f;
+  --font-serif: "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "Manrope", ui-sans-serif, system-ui, sans-serif;
+
+  --color-mist: #dce4d8;
+  --color-sage: #9caf9c;
+  --color-eucalyptus: #6f8571;
+  --color-olive: #4f5d4a;
+  --color-blush: #f2dcd6;
+  --color-dusty: #d8a7a7;
+  --color-rosewood: #a9666e;
+  --color-burgundy: #6e2f3a;
+  --color-linen: #f6f1ea;
+  --color-oat: #d9cbbb;
+  --color-taupe: #a8978a;
+  --color-mocha: #7a6659;
+  --color-gold: #c2a46b;
+  --color-champagne: #e9d8c4;
+  --color-espresso: #3b2f33;
+  --color-ink: #2f2f2c;
+  --color-paper: #fbf8f4;
+  --color-line: #e8dfd4;
 }
 
 html { -webkit-tap-highlight-color: transparent; }
-body { @apply bg-stone-50 text-stone-900 antialiased; }
+body { @apply bg-linen font-sans text-ink antialiased; }
+@layer base {
+  h1, h2, h3 { font-family: var(--font-serif); }
+}
+.serif { font-family: var(--font-serif); }
 
 @layer components {
-  .card { @apply rounded-2xl border border-stone-200 bg-white shadow-sm; }
-  .input { @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100; }
-  .label { @apply mb-1 block text-xs font-medium text-stone-600; }
-  .btn { @apply inline-flex items-center justify-center gap-1 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50; }
-  .btn-ghost { @apply inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-sm text-stone-600 hover:bg-stone-100; }
-  .btn-danger { @apply inline-flex items-center justify-center rounded-lg px-2 py-1 text-xs text-rose-600 hover:bg-rose-50; }
-  .pill { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
+  .card { @apply rounded-2xl border border-line bg-paper shadow-[0_1px_2px_rgba(59,47,51,0.04)]; }
+  .input { @apply w-full rounded-lg border border-oat bg-white/80 px-3 py-2 text-sm text-ink outline-none placeholder:text-taupe focus:border-eucalyptus focus:ring-2 focus:ring-mist; }
+  .label { @apply mb-1 block font-label text-[11px] font-semibold uppercase tracking-[0.08em] text-mocha; }
+  .eyebrow { @apply font-label text-[11px] font-semibold uppercase tracking-[0.12em] text-taupe; }
+  .num { font-family: var(--font-label); font-variant-numeric: tabular-nums; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-olive px-3.5 py-2 text-sm font-medium text-linen transition hover:bg-espresso disabled:opacity-50; }
+  .btn-soft { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-oat bg-paper px-3 py-2 text-sm text-mocha transition hover:border-taupe hover:text-espresso; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-sm text-mocha hover:bg-champagne/50; }
+  .btn-danger { @apply inline-flex items-center justify-center rounded-lg px-2 py-1 text-xs text-rosewood hover:bg-blush/60; }
+  .pill { @apply inline-flex items-center rounded-full px-2 py-0.5 font-label text-[11px] font-medium; }
+  .link { @apply text-rosewood underline-offset-2 hover:underline; }
 }

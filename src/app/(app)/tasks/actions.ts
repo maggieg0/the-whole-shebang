@@ -5,8 +5,9 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { nextOccurrence, optStr, parseDate, str, today } from "@/lib/format";
 
-const AREAS: TaskArea[] = ["WORK", "HOME", "PERSONAL"];
-const REPEATS: Repeat[] = ["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"];
+const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL"];
+const REPEATS: Repeat[] = ["NONE", "DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY"];
+const TIMES = ["MORNING", "MIDDAY", "EVENING"];
 
 function fields(form: FormData) {
   const repeat = str(form.get("repeat")) as Repeat;
@@ -17,6 +18,7 @@ function fields(form: FormData) {
     dueDate: parseDate(form.get("dueDate")),
     priority: [1, 2, 3].includes(priority) ? priority : 2,
     repeat: REPEATS.includes(repeat) ? repeat : "NONE",
+    timeOfDay: TIMES.includes(str(form.get("timeOfDay"))) ? str(form.get("timeOfDay")) : null,
   };
 }
 
@@ -55,7 +57,7 @@ export async function toggleTask(form: FormData) {
     let next = nextOccurrence(base, task.repeat)!;
     while (next < today()) next = nextOccurrence(next, task.repeat)!;
     await db.task.create({
-      data: { userId: user.id, area: task.area, title: task.title, notes: task.notes, priority: task.priority, repeat: task.repeat, dueDate: next },
+      data: { userId: user.id, area: task.area, title: task.title, notes: task.notes, priority: task.priority, repeat: task.repeat, timeOfDay: task.timeOfDay, dueDate: next },
     });
   }
   refresh();

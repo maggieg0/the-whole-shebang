@@ -77,13 +77,16 @@ export function monthLabel(d: Date) {
   return d.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 }
 
-export type RepeatKind = "NONE" | "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
+export type RepeatKind = "NONE" | "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "QUARTERLY" | "SEMIANNUAL" | "YEARLY";
 
 export function nextOccurrence(d: Date, repeat: RepeatKind): Date | null {
   switch (repeat) {
     case "DAILY": return addDays(d, 1);
     case "WEEKLY": return addDays(d, 7);
+    case "BIWEEKLY": return addDays(d, 14);
     case "MONTHLY": return addMonths(d, 1);
+    case "QUARTERLY": return addMonths(d, 3);
+    case "SEMIANNUAL": return addMonths(d, 6);
     case "YEARLY": return addMonths(d, 12);
     default: return null;
   }
@@ -93,7 +96,10 @@ export const REPEAT_LABEL: Record<RepeatKind, string> = {
   NONE: "Doesn't repeat",
   DAILY: "Every day",
   WEEKLY: "Every week",
+  BIWEEKLY: "Every 2 weeks",
   MONTHLY: "Every month",
+  QUARTERLY: "Every 3 months",
+  SEMIANNUAL: "Every 6 months",
   YEARLY: "Every year",
 };
 
@@ -109,4 +115,12 @@ export function optInt(v: FormDataEntryValue | null): number | null {
   if (s === "") return null;
   const n = parseInt(s, 10);
   return Number.isFinite(n) ? n : null;
+}
+
+export function weekdayName(d: Date) {
+  return d.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long" });
+}
+
+export function longDate(d: Date) {
+  return d.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
 }

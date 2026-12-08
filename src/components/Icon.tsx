@@ -1,0 +1,15 @@
+import {
+  Activity, Bell, Briefcase, Calendar, Car, ChevronLeft, Flower2, HeartPulse, Home, Landmark, LayoutDashboard,
+  Lock, Menu, Repeat, Settings, Sparkles, Sun, Users, X, type LucideProps,
+} from "lucide-react";
+
+const MAP = {
+  activity: Activity, bell: Bell, briefcase: Briefcase, calendar: Calendar, car: Car, back: ChevronLeft,
+  flower: Flower2, heart: HeartPulse, home: Home, landmark: Landmark, layout: LayoutDashboard, lock: Lock,
+  menu: Menu, repeat: Repeat, settings: Settings, sparkles: Sparkles, sun: Sun, users: Users, close: X,
+};
+
+export function Icon({ name, ...props }: { name: string } & LucideProps) {
+  const C = MAP[name as keyof typeof MAP] ?? Sparkles;
+  return <C strokeWidth={1.5} {...props} />;
+}

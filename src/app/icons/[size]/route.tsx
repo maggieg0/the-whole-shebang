@@ -12,10 +12,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ size: s
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #c026d3 0%, #7c3aed 100%)",
-          color: "white",
+          background: "linear-gradient(135deg, #9caf9c 0%, #d8a7a7 100%)",
+          color: "#f6f1ea",
           fontSize: n * 0.52,
-          fontWeight: 800,
+          fontWeight: 600,
+          fontFamily: "serif",
           letterSpacing: -n * 0.02,
         }}
       >

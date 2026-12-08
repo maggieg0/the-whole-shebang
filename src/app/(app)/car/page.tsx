@@ -31,7 +31,7 @@ export default async function CarPage() {
 
   return (
     <>
-      <PageHeader emoji="🚗" title="Car" subtitle="Service history and what's coming up" />
+      <PageHeader eyebrow="Home & Auto" title="Car Maintenance" subtitle="Service history and what's coming up" />
       <datalist id="services">{SERVICES.map((s) => <option key={s} value={s} />)}</datalist>
 
       {vehicles.length === 0 ? (
@@ -50,8 +50,8 @@ export default async function CarPage() {
             <Field label="Cost" className="sm:col-span-2"><input className="input" name="cost" inputMode="decimal" placeholder="0.00" /></Field>
             <Field label="Shop" className="sm:col-span-3"><input className="input" name="shop" /></Field>
             <Field label="Notes" className="sm:col-span-3"><input className="input" name="notes" /></Field>
-            <div className="rounded-xl bg-amber-50 p-3 sm:col-span-6">
-              <div className="mb-2 text-xs font-medium text-amber-800">When is it due next? (optional, fills your reminders)</div>
+            <div className="rounded-xl bg-champagne/50 p-3 sm:col-span-6">
+              <div className="mb-2 text-xs font-medium text-mocha">When is it due next? (optional, fills your reminders)</div>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Next due date"><input className="input" type="date" name="nextDueDate" /></Field>
                 <Field label="…or at mileage"><input className="input" name="nextDueMileage" inputMode="numeric" /></Field>
@@ -69,10 +69,10 @@ export default async function CarPage() {
               {due.map((d, i) => (
                 <li key={i} className="flex items-center justify-between gap-2 text-sm">
                   <span>
-                    <span className={`mr-2 inline-block h-2 w-2 rounded-full ${d.status === "overdue" ? "bg-rose-500" : d.status === "soon" ? "bg-amber-500" : "bg-emerald-500"}`} />
-                    {d.service} {vehicles.length > 1 && <span className="text-stone-500">· {d.vehicleName}</span>}
+                    <span className={`mr-2 inline-block h-2 w-2 rounded-full ${d.status === "overdue" ? "bg-rosewood" : d.status === "soon" ? "bg-champagne/500" : "bg-sage"}`} />
+                    {d.service} {vehicles.length > 1 && <span className="text-mocha">· {d.vehicleName}</span>}
                   </span>
-                  <span className="text-xs text-stone-500">
+                  <span className="text-xs text-mocha">
                     {[d.nextDueDate && shortDate(d.nextDueDate), d.nextDueMileage != null && `${d.nextDueMileage.toLocaleString()} mi${d.milesLeft != null ? ` (${d.milesLeft.toLocaleString()} to go)` : ""}`].filter(Boolean).join(" or ")}
                   </span>
                 </li>
@@ -92,7 +92,7 @@ export default async function CarPage() {
               <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold">{v.name}</h2>
-                  <p className="text-sm text-stone-500">{[v.year, v.make, v.model].filter(Boolean).join(" ")}{spent ? ` · ${money(spent)} on upkeep` : ""}</p>
+                  <p className="text-sm text-mocha">{[v.year, v.make, v.model].filter(Boolean).join(" ")}{spent ? ` · ${money(spent)} on upkeep` : ""}</p>
                 </div>
                 <form action={updateMileage} className="flex items-end gap-2">
                   <input type="hidden" name="id" value={v.id} />
@@ -101,15 +101,15 @@ export default async function CarPage() {
                 </form>
               </div>
               {v.records.length === 0 ? (
-                <p className="text-sm text-stone-500">No services logged yet.</p>
+                <p className="text-sm text-mocha">No services logged yet.</p>
               ) : (
-                <ul className="-mx-4 divide-y divide-stone-100 border-t border-stone-100">
+                <ul className="-mx-4 divide-y divide-line border-t border-line">
                   {v.records.map((r) => (
                     <li key={r.id} className="flex items-center gap-3 px-4 py-2 text-sm">
-                      <div className="w-20 shrink-0 text-xs text-stone-500">{shortDate(r.date)}</div>
+                      <div className="w-20 shrink-0 text-xs text-mocha">{shortDate(r.date)}</div>
                       <div className="min-w-0 flex-1">
                         <div>{r.service}</div>
-                        <div className="truncate text-xs text-stone-500">{[r.mileage != null && `${r.mileage.toLocaleString()} mi`, r.shop, r.notes].filter(Boolean).join(" · ")}</div>
+                        <div className="truncate text-xs text-mocha">{[r.mileage != null && `${r.mileage.toLocaleString()} mi`, r.shop, r.notes].filter(Boolean).join(" · ")}</div>
                       </div>
                       {r.costCents != null && <div className="text-xs">{money(r.costCents)}</div>}
                       <form action={deleteRecord}><input type="hidden" name="id" value={r.id} /><button aria-label="Delete" className="btn-danger">✕</button></form>
@@ -118,8 +118,8 @@ export default async function CarPage() {
                 </ul>
               )}
               <details className="mt-3">
-                <summary className="cursor-pointer text-xs text-stone-500">Edit car details</summary>
-                <form action={saveVehicle} className="mt-2 space-y-3 rounded-xl bg-stone-50 p-3">
+                <summary className="cursor-pointer text-xs text-mocha">Edit car details</summary>
+                <form action={saveVehicle} className="mt-2 space-y-3 rounded-xl bg-linen p-3">
                   <input type="hidden" name="id" value={v.id} />
                   <VehicleFields v={v} />
                   <div className="flex justify-between"><button className="btn">Save</button><button formAction={deleteVehicle} className="btn-danger">Delete car and its history</button></div>
@@ -132,7 +132,7 @@ export default async function CarPage() {
 
       {vehicles.length > 0 && (
         <details className="mt-6">
-          <summary className="cursor-pointer text-sm text-brand-700">＋ Add another car</summary>
+          <summary className="cursor-pointer text-sm text-rosewood">+ Add another car</summary>
           <form action={saveVehicle} className="card mt-2 space-y-3 p-4"><VehicleFields /><button className="btn">Add car</button></form>
         </details>
       )}

@@ -1,0 +1,181 @@
+// The Whole Shebang: data model.
+// Money is stored as whole cents (Int) so totals never drift.
+// Calendar dates (due dates etc.) are stored at midnight UTC and treated as plain dates.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  tasks        Task[]
+  content      ContentItem[]
+  categories   BudgetCategory[]
+  transactions Transaction[]
+  bills        Bill[]
+  inventory    InventoryItem[]
+  vehicles     Vehicle[]
+}
+
+enum TaskArea {
+  WORK
+  HOME
+  PERSONAL
+}
+
+enum Repeat {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+model Task {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  area      TaskArea
+  title     String
+  notes     String?
+  dueDate   DateTime?
+  priority  Int       @default(2) // 1 high, 2 normal, 3 low
+  repeat    Repeat    @default(NONE)
+  done      Boolean   @default(false)
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, area, done])
+}
+
+enum ContentStatus {
+  IDEA
+  DRAFTING
+  READY
+  SCHEDULED
+  POSTED
+}
+
+model ContentItem {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  platform    String?
+  status      ContentStatus @default(IDEA)
+  publishDate DateTime?
+  link        String?
+  notes       String?
+  createdAt   DateTime      @default(now())
+
+  @@index([userId, status])
+}
+
+model BudgetCategory {
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name              String
+  monthlyLimitCents Int           @default(0)
+  transactions      Transaction[]
+  bills             Bill[]
+
+  @@unique([userId, name])
+}
+
+enum TxnType {
+  EXPENSE
+  INCOME
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date        DateTime
+  description String
+  amountCents Int
+  type        TxnType         @default(EXPENSE)
+  categoryId  String?
+  category    BudgetCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  billId      String?
+  bill        Bill?           @relation(fields: [billId], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+
+  @@index([userId, date])
+}
+
+model Bill {
+  id          String          @id @default(cuid())
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  amountCents Int
+  dueDate     DateTime
+  repeat      Repeat          @default(MONTHLY)
+  autopay     Boolean         @default(false)
+  notes       String?
+  active      Boolean         @default(true)
+  categoryId  String?
+  category    BudgetCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  payments    Transaction[]
+  createdAt   DateTime        @default(now())
+
+  @@index([userId, active, dueDate])
+}
+
+model InventoryItem {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  location     String
+  category     String?
+  quantity     Int       @default(1)
+  valueCents   Int?
+  purchaseDate DateTime?
+  notes        String?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId, location])
+}
+
+model Vehicle {
+  id        String              @id @default(cuid())
+  userId    String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  year      Int?
+  make      String?
+  model     String?
+  mileage   Int?
+  records   MaintenanceRecord[]
+  createdAt DateTime            @default(now())
+}
+
+model MaintenanceRecord {
+  id             String    @id @default(cuid())
+  vehicleId      String
+  vehicle        Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  service        String
+  date           DateTime
+  mileage        Int?
+  costCents      Int?
+  shop           String?
+  notes          String?
+  nextDueDate    DateTime?
+  nextDueMileage Int?
+  createdAt      DateTime  @default(now())
+
+  @@index([vehicleId, date])
+}

@@ -1,6 +1,8 @@
 // The map of the whole app: every area ("company"), its groups of modules, and the
 // pages that span every area. Navigation, area homes and the home screen read from here.
 // A module with no href shows as "Coming soon".
+// Everything reads from this one list, so a future per-person "turn sections on/off"
+// setting only has to filter AREAS (and their modules) here.
 import { LISTS } from "./lists";
 import { TRACKERS } from "./trackers";
 import type { TaskArea } from "@prisma/client";
@@ -79,6 +81,7 @@ export const AREAS: Area[] = [
       ] },
       { title: "Clients & Growth", modules: [
         { title: "Clients & Prospects", blurb: "Every brand, its socials and website, with its own dashboard", href: "/clients" },
+        list("brand-gifting"),
         list("brand-wishlist"),
         soon("Agreements", "Contracts, deliverables and usage rights"),
         soon("Media Kit", "Your stats, rates and past partners in one page"),
@@ -101,11 +104,17 @@ export const AREAS: Area[] = [
         { title: "Chores & Home To-dos", blurb: "Cleaning and chores, with repeats", href: "/tasks/home" },
         list("groceries"),
         list("home-projects"),
-        { title: "Inventory", blurb: "Everything you own and where it is", href: "/inventory" },
+        { title: "Inventory & Apartment Map", blurb: "Every room and spot, and every item in it", href: "/inventory" },
+        list("pantry"),
+      ] },
+      { title: "Orders & Deadlines", modules: [
+        list("packages"),
+        list("returns"),
+        list("renewals"),
       ] },
       { title: "Auto", modules: [
         { title: "Car Maintenance", blurb: "Service log, odometer and what's coming up", href: "/car" },
-        soon("Registration & Insurance", "Renewal dates and documents"),
+        { title: "Registration & License", blurb: "Car registration, license, ID and passport renewal dates", href: "/lists/renewals" },
       ] },
     ],
   },
@@ -119,6 +128,7 @@ export const AREAS: Area[] = [
     groups: [
       { title: "Money out", modules: [
         { title: "Accounts Payable", blurb: "Every bill and subscription: overdue, due soon, pending and paid this year", href: "/bills" },
+        { title: "Subscriptions", blurb: "Every subscription, what it's for, what it costs and when it renews", href: "/subscriptions" },
         { title: "Expense Management", blurb: "Spending tracker and budget for everything", href: "/money" },
         { title: "Finance To-dos", blurb: "Money tasks and reminders", href: "/tasks/finance" },
       ] },
@@ -133,6 +143,7 @@ export const AREAS: Area[] = [
         track("401k"),
         track("savings"),
         list("savings-goals"),
+        list("accounts"),
         soon("Investments", "Opportunities and holdings"),
       ] },
       { title: "Giving & Taxes", modules: [
@@ -149,7 +160,7 @@ export const AREAS: Area[] = [
     tone: "mist",
     taskArea: "HEALTH",
     groups: [
-      { title: "Daily trackers", modules: [track("steps"), track("water"), track("sleep"), track("mood")] },
+      { title: "Daily trackers", modules: [track("energy"), track("mood"), track("steps"), track("water"), track("sleep")] },
       { title: "Fitness", modules: [
         track("weight"),
         list("workouts"),
@@ -160,10 +171,10 @@ export const AREAS: Area[] = [
         list("supplements"),
         list("appointments"),
         soon("Cycle Tracker", "Cycle days and symptoms"),
-        { title: "Morning & Night Routines", blurb: "Skincare and daily routines, by day of the week", href: "/operations" },
+        { title: "Morning & Night Routines", blurb: "Skincare and daily routines, by day of the week", href: "/routines" },
         { title: "Health To-dos", blurb: "Things to schedule and remember", href: "/tasks/health" },
       ] },
-      { title: "Food", modules: [list("recipes"), list("groceries")] },
+      { title: "Kitchen", modules: [list("pantry"), list("recipes"), list("groceries")] },
     ],
   },
   {
@@ -177,8 +188,16 @@ export const AREAS: Area[] = [
       { title: "Personal", modules: [
         { title: "Personal To-dos", blurb: "Errands, appointments, life admin", href: "/tasks/personal" },
         list("goals"),
+        { title: "Review & Reset", blurb: "Weekly, monthly, quarterly, 6-month and yearly check-ins", href: "/review" },
+        { title: "Routines", blurb: "Morning, night and day-of-week routines", href: "/routines" },
+        list("someday"),
+        { title: "Journal", blurb: "A high, a low, or anything memorable from the day", href: "/journal" },
         soon("Habits", "Daily habits with streaks"),
-        soon("Faith", "Church, study and prayer notes"),
+      ] },
+      { title: "Faith", modules: [
+        list("prayers"),
+        soon("Church & Study Notes", "Sermon notes, Bible study and verses to remember"),
+        soon("Giving & Tithing", "Tithes and donations, shared with Finance"),
       ] },
       { title: "Fun", modules: [
         list("favorite-finds"),
@@ -201,7 +220,9 @@ export const HUBS = [
   { href: "/my-day", title: "My Day", icon: "sun" },
   { href: "/calendar", title: "Calendar", icon: "calendar" },
   { href: "/operations", title: "Operations", icon: "repeat" },
+  { href: "/inbox", title: "Inbox", icon: "inbox" },
   { href: "/people", title: "People", icon: "users" },
+  { href: "/notes", title: "Notes", icon: "note" },
   { href: "/vault", title: "Vault", icon: "lock" },
 ] as const;
 
@@ -216,7 +237,7 @@ export function areaForPath(path: string): Area | undefined {
   if (path.startsWith("/a/")) return areaBySlug(path.split("/")[2]);
   if (path.startsWith("/tasks/")) return areaBySlug(path.split("/")[2]);
   for (const a of AREAS) {
-    for (const g of a.groups) for (const m of g.modules) if (m.href && m.href !== "/my-day" && m.href !== "/operations" && path.startsWith(m.href)) return a;
+    for (const g of a.groups) for (const m of g.modules) if (m.href && !["/my-day", "/operations", "/routines", "/lists/groceries", "/lists/pantry", "/lists/renewals"].includes(m.href) && path.startsWith(m.href)) return a;
   }
   return undefined;
 }

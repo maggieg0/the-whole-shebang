@@ -160,7 +160,7 @@ export default async function Executive() {
 
         <Box title="Check-in" href="/a/health" className="md:col-span-2 xl:col-span-2">
           <ul className="space-y-1.5 text-sm">
-            {["steps", "water", "sleep", "mood"].map((k) => {
+            {["energy", "mood", "steps", "water"].map((k) => {
               const cfg = trackerByKey(k)!;
               return <li key={k} className="flex justify-between"><Link href={`/track/${k}`} className="text-mocha hover:text-rosewood">{cfg.title}</Link><span className="num text-xs">{fmtMetric(cfg, metric(k))}</span></li>;
             })}

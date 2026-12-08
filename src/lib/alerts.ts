@@ -5,10 +5,20 @@ import { upcomingService } from "./car";
 import { monthSummary } from "./money";
 import { areaByTask } from "./registry";
 import { nextBirthday } from "./people";
+import { LISTS, listByKey } from "./lists";
+import { CADENCES, dueCadenceForMonth } from "./week";
+
+const LIST_ALERT: Record<string, { kind: Alert["kind"]; past: string; soon: string }> = {
+  pantry: { kind: "Kitchen", past: "Expired", soon: "Use soon" },
+  returns: { kind: "Return", past: "Deadline passed", soon: "Deadline coming" },
+  packages: { kind: "Package", past: "Late package", soon: "Arriving" },
+  renewals: { kind: "Renewal", past: "Expired", soon: "Renew soon" },
+  "brand-gifting": { kind: "Gifting", past: "Post overdue", soon: "Post due" },
+};
 
 export type Alert = {
   id: string;
-  kind: "Task" | "Bill" | "Spending" | "Car" | "Birthday" | "Money in" | "Content" | "Pending";
+  kind: "Task" | "Bill" | "Spending" | "Car" | "Birthday" | "Money in" | "Content" | "Pending" | "Kitchen" | "Review" | "Return" | "Package" | "Renewal" | "Gifting" | "Inbox" | "Reminder";
   level: "urgent" | "soon" | "info";
   title: string;
   detail: string;
@@ -42,6 +52,7 @@ export async function getAlerts(userId: string): Promise<Alert[]> {
   }
   for (const task of tasks) {
     const overdue = task.dueDate! < t;
+    if (task.repeat === "DAILY" && !overdue) continue; // today's daily routines live on My Day
     out.push({
       id: `task-${task.id}`, kind: "Task", level: overdue ? "urgent" : "soon",
       title: overdue ? `Overdue: ${task.title}` : `Due today: ${task.title}`,
@@ -65,6 +76,25 @@ export async function getAlerts(userId: string): Promise<Alert[]> {
     const next = nextBirthday(c.birthday!);
     if (next <= week) out.push({ id: `bday-${c.id}`, kind: "Birthday", level: next.getTime() === t.getTime() ? "soon" : "info", title: `${c.name}'s birthday ${shortDate(next).toLowerCase() === "today" ? "is today" : shortDate(next)}`, detail: c.giftIdeas ? `Gift ideas: ${c.giftIdeas}` : "Add gift ideas on their card", href: "/people", date: next });
   }
+  const monthStart = startOfMonth(t);
+  const monthCadence = dueCadenceForMonth(t);
+  const dated = LISTS.filter((l) => l.warnDays);
+  const [listItems, weekly, monthly, inbox] = await Promise.all([
+    db.listItem.findMany({ where: { userId, list: { in: dated.map((l) => l.key) }, done: false, date: { not: null, lte: addDays(t, Math.max(...dated.map((l) => l.warnDays!))) } }, orderBy: { date: "asc" } }),
+    t.getUTCDay() === 0 ? db.weeklyReview.findUnique({ where: { userId_cadence_weekStart: { userId, cadence: "WEEK", weekStart: t } } }) : Promise.resolve(true),
+    t.getUTCDate() <= 5 ? db.weeklyReview.findUnique({ where: { userId_cadence_weekStart: { userId, cadence: monthCadence, weekStart: monthStart } } }) : Promise.resolve(true),
+    db.inboxItem.count({ where: { userId } }),
+  ]);
+  for (const p of listItems) {
+    const cfg = listByKey(p.list)!;
+    if (p.date! > addDays(t, cfg.warnDays!)) continue;
+    const past = p.date! < t;
+    const k = LIST_ALERT[p.list] ?? { kind: "Reminder" as const, past: "Past due", soon: "Coming up" };
+    out.push({ id: `list-${p.id}`, kind: k.kind, level: past ? (p.list === "pantry" ? "soon" : "urgent") : p.date! <= addDays(t, 3) ? "soon" : "info", title: `${past ? k.past : k.soon}: ${p.title}`, detail: `${p.category ? `${p.category} · ` : ""}${cfg.dateLabel} ${shortDate(p.date)}`, href: `/lists/${p.list}`, date: p.date });
+  }
+  if (!weekly) out.push({ id: "review", kind: "Review", level: "info", title: "It's Sunday: time for your weekly review & reset", detail: "Look back at last week, clear the inbox and set up the week ahead", href: "/review" });
+  if (!monthly) out.push({ id: "review-m", kind: "Review", level: "info", title: `New month: time for your ${CADENCES[monthCadence].label.toLowerCase()} review & reset`, detail: "Money check-in, subscriptions, inbox and a fresh plan", href: `/review?c=${monthCadence}` });
+  if (inbox >= 10) out.push({ id: "inbox", kind: "Inbox", level: "info", title: `${inbox} things waiting in your Quick Add Inbox`, detail: "Sort them into to-dos, notes or lists", href: "/inbox" });
   const rank = { urgent: 0, soon: 1, info: 2 };
   return out.sort((a, b) => rank[a.level] - rank[b.level] || (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0));
 }

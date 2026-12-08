@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { listByKey } from "@/lib/lists";
-import { optStr, str } from "@/lib/format";
+import { optStr, parseDate, str } from "@/lib/format";
 
 function fields(form: FormData) {
   const rating = Number(form.get("rating"));
@@ -11,8 +11,11 @@ function fields(form: FormData) {
     title: str(form.get("title")),
     category: optStr(form.get("category")),
     link: optStr(form.get("link")),
+    link2: optStr(form.get("link2")),
+    extra: optStr(form.get("extra")),
     notes: optStr(form.get("notes")),
     rating: rating >= 1 && rating <= 5 ? rating : null,
+    date: parseDate(form.get("date")),
   };
 }
 

@@ -77,7 +77,33 @@ export function monthLabel(d: Date) {
   return d.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 }
 
-export type RepeatKind = "NONE" | "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "QUARTERLY" | "SEMIANNUAL" | "YEARLY";
+export type RepeatKind = "NONE" | "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "QUARTERLY" | "SEMIANNUAL" | "YEARLY" | "MONTH_END" | "FIRST_BUSINESS_DAY" | "BUSINESS_1ST_AND_16TH";
+
+const isWeekend = (d: Date) => d.getUTCDay() === 0 || d.getUTCDay() === 6;
+/** First weekday (Mon–Fri) on or after the given day of the given month. */
+function firstWeekdayFrom(year: number, month: number, day: number) {
+  let d = new Date(Date.UTC(year, month, day));
+  while (isWeekend(d)) d = addDays(d, 1);
+  return d;
+}
+const lastOfMonth = (year: number, month: number) => new Date(Date.UTC(year, month + 1, 0));
+
+/** The first date on or after `d` that fits a calendar-style rule. */
+export function alignToRule(d: Date, repeat: RepeatKind): Date {
+  const y = d.getUTCFullYear(), m = d.getUTCMonth();
+  switch (repeat) {
+    case "MONTH_END": return lastOfMonth(y, m);
+    case "FIRST_BUSINESS_DAY": {
+      const f = firstWeekdayFrom(y, m, 1);
+      return f >= d ? f : firstWeekdayFrom(y, m + 1, 1);
+    }
+    case "BUSINESS_1ST_AND_16TH": {
+      for (const c of [firstWeekdayFrom(y, m, 1), firstWeekdayFrom(y, m, 16), firstWeekdayFrom(y, m + 1, 1)]) if (c >= d) return c;
+      return firstWeekdayFrom(y, m + 1, 1);
+    }
+    default: return d;
+  }
+}
 
 export function nextOccurrence(d: Date, repeat: RepeatKind): Date | null {
   switch (repeat) {
@@ -88,6 +114,9 @@ export function nextOccurrence(d: Date, repeat: RepeatKind): Date | null {
     case "QUARTERLY": return addMonths(d, 3);
     case "SEMIANNUAL": return addMonths(d, 6);
     case "YEARLY": return addMonths(d, 12);
+    case "MONTH_END":
+    case "FIRST_BUSINESS_DAY":
+    case "BUSINESS_1ST_AND_16TH": return alignToRule(addDays(d, 1), repeat);
     default: return null;
   }
 }
@@ -101,6 +130,9 @@ export const REPEAT_LABEL: Record<RepeatKind, string> = {
   QUARTERLY: "Every 3 months",
   SEMIANNUAL: "Every 6 months",
   YEARLY: "Every year",
+  MONTH_END: "Last day of every month",
+  FIRST_BUSINESS_DAY: "First business day of the month",
+  BUSINESS_1ST_AND_16TH: "1st business day and 1st business day after the 15th",
 };
 
 export function str(v: FormDataEntryValue | null): string {

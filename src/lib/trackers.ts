@@ -19,6 +19,7 @@ export const TRACKERS: TrackerConfig[] = [
   { key: "steps", title: "Steps", area: "health", blurb: "Daily step count", unit: "steps", daily: true, goal: 8000 },
   { key: "water", title: "Hydration", area: "health", blurb: "Ounces of water a day", unit: "oz", daily: true, goal: 80 },
   { key: "sleep", title: "Sleep", area: "health", blurb: "Hours of sleep", unit: "hrs", step: "0.25", daily: true, goal: 8 },
+  { key: "energy", title: "Energy", area: "health", blurb: "Your energy level, 1 to 5", unit: "", daily: true, scale: ["Drained", "Low", "Steady", "Good", "Energized"] },
   { key: "mood", title: "Mood", area: "health", blurb: "How you're feeling, 1 to 5", unit: "", daily: true, scale: ["Rough", "Low", "Okay", "Good", "Great"] },
   { key: "credit-score", title: "Credit Score", area: "finance", blurb: "Check it monthly", unit: "" },
   { key: "401k", title: "401(k) Balance", area: "finance", blurb: "Balance over time", unit: "", money: true },

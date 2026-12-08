@@ -30,6 +30,7 @@ model User {
   receivables  Receivable[]
   listItems    ListItem[]
   metrics      MetricLog[]
+  mailAccounts MailAccount[]
 }
 
 enum TaskArea {
@@ -194,19 +195,19 @@ model MaintenanceRecord {
 }
 
 model Contact {
-  id         String    @id @default(cuid())
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name       String
-  group      String    @default("Friends") // Family, Friends, Work, Consumer Core, Services…
-  relation   String?
-  phone      String?
-  email      String?
-  address    String?
-  birthday   DateTime? // year 2000 used when the year is unknown
-  giftIdeas  String?
-  notes      String?
-  createdAt  DateTime  @default(now())
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  group     String    @default("Friends") // Family, Friends, Work, Consumer Core, Services…
+  relation  String?
+  phone     String?
+  email     String?
+  address   String?
+  birthday  DateTime? // year 2000 used when the year is unknown
+  giftIdeas String?
+  notes     String?
+  createdAt DateTime  @default(now())
 
   @@index([userId, group])
 }
@@ -287,4 +288,72 @@ model MetricLog {
   createdAt DateTime @default(now())
 
   @@index([userId, metric, date])
+}
+
+// ---------- Connected email + calendars ----------
+
+enum MailProvider {
+  GOOGLE
+  MICROSOFT
+  ICLOUD
+}
+
+/// One connected inbox (and its calendars). The secret is encrypted (see src/lib/connect/crypto.ts).
+model MailAccount {
+  id         String       @id @default(cuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider   MailProvider
+  email      String
+  secret     String
+  status     String       @default("ok") // ok | error
+  lastError  String?
+  lastSyncAt DateTime?
+  createdAt  DateTime     @default(now())
+
+  messages MailMessage[]
+  events   ExternalEvent[]
+
+  @@unique([userId, provider, email])
+}
+
+/// An email that made it into the daily brief (urgent, or mentions a deadline). Promos are never stored.
+model MailMessage {
+  id         String      @id @default(cuid())
+  accountId  String
+  account    MailAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  externalId String
+  url        String?
+  fromName   String
+  fromEmail  String
+  subject    String
+  snippet    String
+  receivedAt DateTime
+  urgent     Boolean     @default(false)
+  urgentWhy  String?
+  dueDate    DateTime? // plain date at midnight UTC
+  duePhrase  String?
+  done       Boolean     @default(false)
+  doneAt     DateTime?
+
+  @@unique([accountId, externalId])
+  @@index([accountId, done])
+}
+
+/// A meeting, appointment or event copied from a connected calendar.
+model ExternalEvent {
+  id         String      @id @default(cuid())
+  accountId  String
+  account    MailAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  externalId String
+  calendar   String?
+  title      String
+  location   String?
+  start      DateTime
+  end        DateTime
+  allDay     Boolean     @default(false)
+  url        String?
+
+  @@unique([accountId, externalId])
+  @@index([accountId, start])
 }

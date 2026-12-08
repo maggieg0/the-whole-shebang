@@ -59,3 +59,20 @@ npm run dev               # http://localhost:3000
 - Each area lives in `src/app/(app)/<area>/` with a `page.tsx` and an `actions.ts`.
 - Money is stored in cents; calendar dates are stored at midnight UTC.
 - Native app later: the data layer is plain Postgres, so an Expo app can be added on top with an API.
+
+## Email & calendar connections
+
+`/connections` links Gmail, Outlook (work Microsoft 365) and iCloud. My Day shows a daily brief built from them
+(code in `src/lib/connect/`). Railway variables it uses:
+
+| Variable | What it is |
+| --- | --- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth client (Web). Redirect URI: `https://<app>/api/connect/google/callback`. Scopes: gmail.readonly, calendar.readonly. Publish the consent screen to Production so sign-ins don't expire after 7 days. |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | Entra app registration, multi-tenant. Redirect URI: `https://<app>/api/connect/microsoft/callback`. Delegated Graph permissions: Mail.Read, Calendars.Read, User.Read, offline_access. |
+| `MICROSOFT_TENANT` | Optional. Defaults to `organizations` (work accounts). |
+| `CONNECT_SECRET` | Optional. Key for encrypting stored tokens; falls back to `AUTH_SECRET`. Changing it means reconnecting every account. |
+| `APP_URL` | Optional. Public URL, if the proxy headers aren't right. |
+| `HOME_CITY` | Optional. Weather city when not traveling. Defaults to `Birmingham, AL`. |
+
+iCloud needs no setup here: the user pastes an Apple app-specific password on `/connections`.
+`travelCityFor(userId, day)` in `src/lib/connect/travel.ts` returns the city to use for weather.

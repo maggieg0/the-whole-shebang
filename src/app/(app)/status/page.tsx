@@ -33,7 +33,7 @@ export default async function StatusPage() {
     { name: "Sign-in", ok: !!process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 16, detail: "Session key is set" },
     { name: "Time zone", ok: true, detail: TZ },
   ];
-  const integrations = ["Email (filtered inbox)", "Google / Outlook calendar", "Phone push notifications", "Text messages", "Bank & card feeds", "ShopMy", "LTK", "Amazon Storefront", "Instagram", "TikTok", "Pinterest", "YouTube", "Document storage (Vault)"];
+  const integrations = ["Phone push notifications", "Text messages", "Bank & card feeds", "ShopMy", "LTK", "Amazon Storefront", "Instagram", "TikTok", "Pinterest", "YouTube", "Document storage (Vault)"];
 
   return (
     <>

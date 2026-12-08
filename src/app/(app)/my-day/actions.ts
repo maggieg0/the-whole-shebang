@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { findCity } from "@/lib/weather";
+import { savePhoto } from "@/lib/photos";
 import { optStr, parseDate, str, today } from "@/lib/format";
 
 export type CityState = { error?: string } | undefined;
@@ -37,6 +38,7 @@ export async function saveJournal(form: FormData) {
   const user = await requireUser();
   const date = parseDate(form.get("date")) ?? today();
   const data = { high: optStr(form.get("high")), low: optStr(form.get("low")), note: optStr(form.get("note")) };
+  await savePhoto(user.id, "JOURNAL", str(form.get("photo")) || null, { refDate: date });
   if (!data.high && !data.low && !data.note) {
     await db.journalEntry.deleteMany({ where: { userId: user.id, date } });
   } else {

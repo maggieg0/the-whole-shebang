@@ -1,6 +1,7 @@
 // Notifications are worked out live from your data, so they're never stale.
 import { db } from "./db";
-import { addDays, money, shortDate, startOfMonth, today } from "./format";
+import { addDays, money, parseDate, shortDate, startOfMonth, today } from "./format";
+import { getCard } from "./infocard";
 import { upcomingService } from "./car";
 import { monthSummary } from "./money";
 import { areaByTask } from "./registry";
@@ -14,11 +15,12 @@ const LIST_ALERT: Record<string, { kind: Alert["kind"]; past: string; soon: stri
   packages: { kind: "Package", past: "Late package", soon: "Arriving" },
   renewals: { kind: "Renewal", past: "Expired", soon: "Renew soon" },
   "brand-gifting": { kind: "Gifting", past: "Post overdue", soon: "Post due" },
+  lending: { kind: "Reminder", past: "Not back yet", soon: "Due back" },
 };
 
 export type Alert = {
   id: string;
-  kind: "Task" | "Bill" | "Spending" | "Car" | "Birthday" | "Money in" | "Content" | "Pending" | "Kitchen" | "Review" | "Return" | "Package" | "Renewal" | "Gifting" | "Inbox" | "Reminder";
+  kind: "Task" | "Bill" | "Spending" | "Car" | "Birthday" | "Money in" | "Content" | "Pending" | "Kitchen" | "Review" | "Return" | "Package" | "Renewal" | "Gifting" | "Inbox" | "Reminder" | "Price drop" | "Lease" | "Insurance";
   level: "urgent" | "soon" | "info";
   title: string;
   detail: string;
@@ -33,7 +35,7 @@ export async function getAlerts(userId: string): Promise<Alert[]> {
     db.task.findMany({ where: { userId, done: false, dueDate: { lte: t } }, orderBy: { dueDate: "asc" } }),
     db.bill.findMany({ where: { userId, active: true, dueDate: { lte: week } }, orderBy: { dueDate: "asc" } }),
     db.transaction.findMany({ where: { userId, pending: true, date: { lte: addDays(t, -5) } } }),
-    db.transaction.findMany({ where: { userId, type: "EXPENSE", billId: null, pending: false, amountCents: { gte: 50000 }, date: { gte: addDays(t, -7) } } }),
+    db.transaction.findMany({ where: { userId, type: "EXPENSE", billId: null, pending: false, amountCents: { gte: 50000 }, date: { gte: addDays(t, -7) }, NOT: { category: { name: "Rent & housing" } } } }),
     db.receivable.findMany({ where: { userId, receivedDate: null, expectedDate: { lt: t } } }),
     db.contentItem.findMany({ where: { userId, status: { not: "POSTED" }, publishDate: { gte: t, lte: addDays(t, 1) } } }),
     db.contact.findMany({ where: { userId, birthday: { not: null } } }),
@@ -95,6 +97,15 @@ export async function getAlerts(userId: string): Promise<Alert[]> {
   if (!weekly) out.push({ id: "review", kind: "Review", level: "info", title: "It's Sunday: time for your weekly review & reset", detail: "Look back at last week, clear the inbox and set up the week ahead", href: "/review" });
   if (!monthly) out.push({ id: "review-m", kind: "Review", level: "info", title: `New month: time for your ${CADENCES[monthCadence].label.toLowerCase()} review & reset`, detail: "Money check-in, subscriptions, inbox and a fresh plan", href: `/review?c=${monthCadence}` });
   if (inbox >= 10) out.push({ id: "inbox", kind: "Inbox", level: "info", title: `${inbox} things waiting in your Quick Add Inbox`, detail: "Sort them into to-dos, notes or lists", href: "/inbox" });
+  const [drops, lease, policies] = await Promise.all([
+    db.listItem.findMany({ where: { userId, list: "wishlist", done: false, priceCents: { not: null }, targetCents: { not: null } } }),
+    getCard(userId, "lease"),
+    db.insurancePolicy.findMany({ where: { userId, active: true, endDate: { gte: t, lte: addDays(t, 30) } } }),
+  ]);
+  for (const d of drops.filter((x) => x.priceCents! <= x.targetCents!)) out.push({ id: `drop-${d.id}`, kind: "Price drop", level: "soon", title: `Price drop: ${d.title}`, detail: `${money(d.priceCents)} (you wanted ${money(d.targetCents)})`, href: "/lists/wishlist" });
+  const leaseEnd = parseDate(lease.endDate ?? null);
+  if (leaseEnd && leaseEnd >= t && leaseEnd <= addDays(t, 60)) out.push({ id: "lease-end", kind: "Lease", level: leaseEnd <= addDays(t, 30) ? "soon" : "info", title: `Lease ends ${shortDate(leaseEnd)}`, detail: "Renew or plan the move. Your apartment search list is ready.", href: "/lease", date: leaseEnd });
+  for (const p of policies) out.push({ id: `ins-${p.id}`, kind: "Insurance", level: "info", title: `${p.carrier} renews ${shortDate(p.endDate)}`, detail: "Check the price and coverage before it renews", href: `/insurance/${p.id}`, date: p.endDate });
   const rank = { urgent: 0, soon: 1, info: 2 };
   return out.sort((a, b) => rank[a.level] - rank[b.level] || (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0));
 }

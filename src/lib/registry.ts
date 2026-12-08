@@ -66,8 +66,8 @@ export const AREAS: Area[] = [
       { title: "Content", modules: [
         { title: "Content Ideas & Pipeline", blurb: "Ideas to drafting to scheduled to posted, by platform", href: "/content" },
         { title: "Creator To-dos", blurb: "Tasks for the content business", href: "/tasks/consumer" },
-        soon("Content Calendar", "Everything scheduled to post, by day"),
-        soon("Analytics", "Growth and engagement across platforms"),
+        { title: "Content Calendar", blurb: "Everything planned, scheduled and posted, by day", href: "/content/calendar" },
+        { title: "Growth & Streaks", blurb: "Followers on every platform over time, and your posting streaks", href: "/growth" },
       ] },
       { title: "Platforms", modules: [
         soon("ShopMy", "Collections, clicks and commissions"),
@@ -81,10 +81,12 @@ export const AREAS: Area[] = [
       ] },
       { title: "Clients & Growth", modules: [
         { title: "Clients & Prospects", blurb: "Every brand, its socials and website, with its own dashboard", href: "/clients" },
+        { title: "Brand Contacts", blurb: "PR and partnership people at every brand", href: "/brand-contacts" },
         list("brand-gifting"),
         list("brand-wishlist"),
+        { title: "Rate Card", blurb: "What you charge for each deliverable, plus add-ons", href: "/rate-card" },
+        { title: "Media Kit", blurb: "Your stats, rates and partners in one page to send brands", href: "/media-kit" },
         soon("Agreements", "Contracts, deliverables and usage rights"),
-        soon("Media Kit", "Your stats, rates and past partners in one page"),
       ] },
       { title: "Money", modules: [
         { title: "Receivables", blurb: "Brand payments and commissions you're owed", href: "/receivables" },
@@ -105,7 +107,13 @@ export const AREAS: Area[] = [
         list("groceries"),
         list("home-projects"),
         { title: "Inventory & Apartment Map", blurb: "Every room and spot, and every item in it", href: "/inventory" },
+        { title: "Closet & Outfits", blurb: "Your pieces, outfits you love and what goes together", href: "/closet" },
+        list("lending"),
         list("pantry"),
+      ] },
+      { title: "Lease & Moving", modules: [
+        { title: "Lease & Rent", blurb: "Lease details and every rent payment", href: "/lease" },
+        list("apartment-search"),
       ] },
       { title: "Orders & Deadlines", modules: [
         list("packages"),
@@ -128,6 +136,7 @@ export const AREAS: Area[] = [
     groups: [
       { title: "Money out", modules: [
         { title: "Accounts Payable", blurb: "Every bill and subscription: overdue, due soon, pending and paid this year", href: "/bills" },
+        { title: "Unnecessary Spending", blurb: "DoorDash and the other little things, by month", href: "/unnecessary" },
         { title: "Subscriptions", blurb: "Every subscription, what it's for, what it costs and when it renews", href: "/subscriptions" },
         { title: "Expense Management", blurb: "Spending tracker and budget for everything", href: "/money" },
         { title: "Finance To-dos", blurb: "Money tasks and reminders", href: "/tasks/finance" },
@@ -138,13 +147,17 @@ export const AREAS: Area[] = [
         soon("Other Income Streams", "Side income in one view"),
       ] },
       { title: "Accounts & Net Worth", modules: [
-        soon("Bank Accounts & Cards", "Each account and card with its own page and statements"),
+        { title: "Net Worth", blurb: "What you own minus what you owe, over time", href: "/net-worth" },
+        { title: "Credit Card Payoff", blurb: "Card balances and your progress paying them off", href: "/cards" },
         track("credit-score"),
         track("401k"),
         track("savings"),
         list("savings-goals"),
         list("accounts"),
         soon("Investments", "Opportunities and holdings"),
+      ] },
+      { title: "Protection", modules: [
+        { title: "Insurance Hub", blurb: "Health, dental, vision, gap, car and renters: what each plan covers", href: "/insurance" },
       ] },
       { title: "Giving & Taxes", modules: [
         soon("Giving & Tithing", "Church tithing and donations"),
@@ -168,8 +181,13 @@ export const AREAS: Area[] = [
         soon("Measurements & Progress Photos", "Monthly check-ins"),
       ] },
       { title: "Care", modules: [
+        { title: "Emergency Info", blurb: "Allergies, conditions, meds, contacts and insurance in one card", href: "/emergency" },
+        { title: "Symptom Log", blurb: "Headaches, digestion, bruising and every other symptom", href: "/symptoms" },
         list("supplements"),
         list("appointments"),
+        list("checkups"),
+        list("vaccines"),
+        { title: "Insurance Hub", blurb: "What your health, dental and vision plans cover", href: "/insurance" },
         soon("Cycle Tracker", "Cycle days and symptoms"),
         { title: "Morning & Night Routines", blurb: "Skincare and daily routines, by day of the week", href: "/routines" },
         { title: "Health To-dos", blurb: "Things to schedule and remember", href: "/tasks/health" },
@@ -192,6 +210,7 @@ export const AREAS: Area[] = [
         { title: "Routines", blurb: "Morning, night and day-of-week routines", href: "/routines" },
         list("someday"),
         { title: "Journal", blurb: "A high, a low, or anything memorable from the day", href: "/journal" },
+        { title: "Memory Book", blurb: "Highs, lows, photos and On This Day flashbacks", href: "/memories" },
         soon("Habits", "Daily habits with streaks"),
       ] },
       { title: "Faith", modules: [
@@ -201,6 +220,7 @@ export const AREAS: Area[] = [
       ] },
       { title: "Fun", modules: [
         list("favorite-finds"),
+        { title: "Gift History", blurb: "Every gift given and every idea, by person", href: "/gifts" },
         list("places"),
         list("packing"),
         list("wishlist"),
@@ -228,6 +248,7 @@ export const HUBS = [
 
 export const ADMIN = [
   { href: "/notifications", title: "Notifications", icon: "bell" },
+  { href: "/texts", title: "Text Messages", icon: "message" },
   { href: "/status", title: "System Status", icon: "activity" },
   { href: "/admin", title: "Admin", icon: "settings" },
 ] as const;
@@ -237,7 +258,7 @@ export function areaForPath(path: string): Area | undefined {
   if (path.startsWith("/a/")) return areaBySlug(path.split("/")[2]);
   if (path.startsWith("/tasks/")) return areaBySlug(path.split("/")[2]);
   for (const a of AREAS) {
-    for (const g of a.groups) for (const m of g.modules) if (m.href && !["/my-day", "/operations", "/routines", "/lists/groceries", "/lists/pantry", "/lists/renewals"].includes(m.href) && path.startsWith(m.href)) return a;
+    for (const g of a.groups) for (const m of g.modules) if (m.href && !["/my-day", "/operations", "/routines", "/lists/groceries", "/lists/pantry", "/lists/renewals", "/insurance"].includes(m.href) && path.startsWith(m.href)) return a;
   }
   return undefined;
 }

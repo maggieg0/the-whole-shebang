@@ -5,24 +5,36 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { listByKey, type ListConfig } from "@/lib/lists";
 import { areaBySlug } from "@/lib/registry";
-import { addDays, dateInput, shortDate, today } from "@/lib/format";
+import { addDays, centsToInput, dateInput, money, shortDate, today } from "@/lib/format";
 import { AddPanel, Empty, Field, PageHeader } from "@/components/ui";
-import { addListItem, deleteListItem, toggleListItem, updateListItem } from "../actions";
+import { addListItem, checkPrice, deleteListItem, toggleListItem, updateListItem } from "../actions";
 
 export async function generateMetadata({ params }: { params: Promise<{ key: string }> }) {
   return { title: listByKey((await params).key)?.title ?? "List" };
 }
 
-function ItemFields({ cfg, item }: { cfg: ListConfig; item?: ListItem }) {
+type Inv = { id: string; name: string; location: string };
+
+function ItemFields({ cfg, item, inventory = [] }: { cfg: ListConfig; item?: ListItem; inventory?: Inv[] }) {
   return (
     <div className="grid gap-3 sm:grid-cols-6">
-      <Field label={cfg.itemLabel} className="sm:col-span-3"><input className="input" name="title" required defaultValue={item?.title} /></Field>
+      {cfg.inventoryPick && (
+        <Field label="From your inventory" className="sm:col-span-6">
+          <select className="input" name="refId" defaultValue={item?.refId ?? ""}>
+            <option value="">Not in inventory</option>
+            {inventory.map((i) => <option key={i.id} value={i.id}>{i.name} · {i.location}</option>)}
+          </select>
+        </Field>
+      )}
+      <Field label={cfg.itemLabel} className="sm:col-span-3"><input className="input" name="title" required={!cfg.inventoryPick} placeholder={cfg.inventoryPick ? "Or type it" : undefined} defaultValue={item?.title} /></Field>
       <Field label={cfg.categoryLabel ?? "Category"} className="sm:col-span-3">
         <input className="input" name="category" list={`cat-${cfg.key}`} defaultValue={item?.category ?? ""} />
       </Field>
       {cfg.withLink && <Field label={cfg.linkLabel ?? "Link"} className="sm:col-span-3"><input className="input" name="link" type="url" placeholder="https://" defaultValue={item?.link ?? ""} /></Field>}
       {cfg.extraLabel && <Field label={cfg.extraLabel} className="sm:col-span-3"><input className="input" name="extra" autoComplete="off" defaultValue={item?.extra ?? ""} /></Field>}
       {cfg.link2Label && <Field label={cfg.link2Label} className="sm:col-span-3"><input className="input" name="link2" placeholder="https:// or app link" defaultValue={item?.link2 ?? ""} /></Field>}
+      {cfg.withPrice && <Field label="Current price" className="sm:col-span-1"><input className="input" name="price" inputMode="decimal" placeholder="0.00" defaultValue={centsToInput(item?.priceCents)} /></Field>}
+      {cfg.withPrice && <Field label="Buy at" className="sm:col-span-1"><input className="input" name="target" inputMode="decimal" placeholder="0.00" defaultValue={centsToInput(item?.targetCents)} /></Field>}
       {cfg.withRating && (
         <Field label="Rating" className="sm:col-span-1">
           <select className="input" name="rating" defaultValue={item?.rating ?? ""}>
@@ -42,6 +54,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
   if (!cfg) notFound();
   const { c = "" } = await searchParams;
   const user = await requireUser();
+  const inventory = cfg.inventoryPick ? await db.inventoryItem.findMany({ where: { userId: user.id }, select: { id: true, name: true, location: true }, orderBy: { name: "asc" } }) : [];
   const all = await db.listItem.findMany({
     where: { userId: user.id, list: cfg.key },
     orderBy: cfg.warnDays ? [{ done: "asc" }, { date: { sort: "asc", nulls: "last" } }] : [{ done: "asc" }, { category: "asc" }, { createdAt: "desc" }],
@@ -68,6 +81,12 @@ export default async function ListPage({ params, searchParams }: { params: Promi
           <div className="mt-0.5 flex flex-wrap gap-2 text-xs text-mocha">
             {i.category && <span className="pill bg-champagne/60">{i.category}</span>}
             {i.extra && <span>{i.extra}</span>}
+            {cfg.withPrice && i.priceCents != null && (
+              <span className={i.targetCents != null && i.priceCents <= i.targetCents ? "font-medium text-eucalyptus" : ""}>
+                <span className="num">{money(i.priceCents)}</span>{i.targetCents != null && <> · buy at <span className="num">{money(i.targetCents)}</span>{i.priceCents <= i.targetCents && " · hit your price!"}</>}
+              </span>
+            )}
+            {cfg.inventoryPick && i.refId && <span className="pill bg-mist text-olive">In inventory</span>}
             {i.date && cfg.dateLabel && (
               <span className={cfg.warnDays && !i.done && i.date < t ? "font-medium text-rosewood" : cfg.warnDays && !i.done && i.date <= addDays(t, cfg.warnDays) ? "font-medium text-gold" : ""}>
                 {cfg.warnDays ? (!i.done && i.date < t ? `${cfg.pastLabel ?? "Past due"} ` : `${cfg.dateLabel} `) : cfg.key === "prayers" ? "" : `${cfg.dateLabel} `}{shortDate(i.date)}
@@ -78,9 +97,16 @@ export default async function ListPage({ params, searchParams }: { params: Promi
         </summary>
         {i.link && <a href={i.link} target="_blank" rel="noreferrer" className="link mt-2 block truncate text-xs">{i.link}</a>}
         {i.link2 && <a href={i.link2} target="_blank" rel="noreferrer" className="link mt-1 block truncate text-xs">{cfg.link2Label}</a>}
+        {cfg.withPrice && i.link && (
+          <form action={checkPrice} className="mt-2 flex items-center gap-2 text-xs text-mocha">
+            <input type="hidden" name="id" value={i.id} />
+            <button className="btn-soft py-1 text-xs">Check price now</button>
+            {i.priceCheckedAt && <span>Last checked {shortDate(i.priceCheckedAt)}</span>}
+          </form>
+        )}
         <form action={updateListItem} className="mt-3 space-y-3 rounded-xl bg-linen p-3">
           <input type="hidden" name="id" value={i.id} />
-          <ItemFields cfg={cfg} item={i} />
+          <ItemFields cfg={cfg} item={i} inventory={inventory} />
           <div className="flex justify-between"><button className="btn">Save</button><button formAction={deleteListItem} className="btn-danger">Delete</button></div>
         </form>
       </details>
@@ -95,7 +121,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
       <AddPanel label={`Add ${cfg.itemLabel.toLowerCase()}`} open={all.length === 0}>
         <form action={addListItem} className="space-y-3">
           <input type="hidden" name="list" value={cfg.key} />
-          <ItemFields cfg={cfg} />
+          <ItemFields cfg={cfg} inventory={inventory} />
           <button className="btn">Add</button>
         </form>
       </AddPanel>

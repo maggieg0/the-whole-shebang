@@ -57,6 +57,8 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     db.inventoryItem.findMany({ where: { userId: user.id }, select: { quantity: true, valueCents: true } }),
   ]);
   const roomList = await db.listItem.findMany({ where: { userId: user.id, list: "rooms" }, orderBy: { createdAt: "asc" } });
+  const lending = await db.listItem.findMany({ where: { userId: user.id, list: "lending", done: false, refId: { not: null }, category: "Lent to" } });
+  const lent = new Map(lending.map((l) => [l.refId!, l.extra ?? "someone"]));
   const showMap = !q && !loc && !room && view !== "list";
   // Build the map: room → spot → count. "Kitchen › top cabinet" is room Kitchen, spot top cabinet.
   const rooms = new Map<string, { id?: string; spots: Map<string, number>; count: number }>();
@@ -154,7 +156,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                     <details>
                       <summary className="flex cursor-pointer list-none items-center gap-3">
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm">{i.name}{i.quantity > 1 && <span className="text-mocha"> × {i.quantity}</span>}</div>
+                          <div className="text-sm">{i.name}{i.quantity > 1 && <span className="text-mocha"> × {i.quantity}</span>}{lent.get(i.id) && <Link href="/lists/lending" className="pill ml-2 bg-blush text-burgundy">Lent to {lent.get(i.id)}</Link>}</div>
                           <div className="truncate text-xs text-mocha">{[i.category, i.notes].filter(Boolean).join(" · ")}</div>
                         </div>
                         {i.valueCents != null && <div className="text-xs text-mocha">{money(i.valueCents * i.quantity)}</div>}

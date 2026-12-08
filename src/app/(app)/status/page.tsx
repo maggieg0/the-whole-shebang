@@ -1,3 +1,4 @@
+import { smsConfigured } from "@/lib/sms";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { AREAS } from "@/lib/registry";
@@ -40,8 +41,9 @@ export default async function StatusPage() {
     { name: "Sign-in", ok: !!process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 16, detail: "Session key is set" },
     { name: "Time zone", ok: true, detail: TZ },
     { name: "Weather", ok: true, detail: `Open-Meteo · ${home}` },
+    { name: "Text messages", ok: smsConfigured(), detail: smsConfigured() ? "Twilio connected" : "Add Twilio keys to turn on the morning text" },
   ];
-  const integrations = ["Phone push notifications", "Text messages", "Bank & card feeds", "ShopMy", "LTK", "Amazon Storefront", "Instagram", "TikTok", "Pinterest", "YouTube", "Document storage (Vault)"];
+  const integrations = ["Phone push notifications", "Bank & card feeds", "ShopMy", "LTK", "Amazon Storefront", "Instagram", "TikTok", "Pinterest", "YouTube", "Document storage (Vault)"];
 
   return (
     <>

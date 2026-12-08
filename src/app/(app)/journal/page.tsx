@@ -13,9 +13,13 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
     db.journalEntry.findUnique({ where: { userId_date: { userId: user.id, date: day } } }),
     db.journalEntry.findMany({ where: { userId: user.id }, orderBy: { date: "desc" }, take: 120 }),
   ]);
+  const photos = await db.photo.findMany({ where: { userId: user.id, kind: "JOURNAL" }, select: { id: true, refDate: true } });
+  const photosOn = (d: Date) => photos.filter((p) => p.refDate?.getTime() === d.getTime());
   return (
     <>
-      <PageHeader eyebrow="Personal & Leisure" title="Journal" subtitle="A high, a low, or anything memorable. Write when you feel like it, skip when you don't." />
+      <PageHeader eyebrow="Personal & Leisure" title="Journal" subtitle="A high, a low, or anything memorable. Write when you feel like it, skip when you don't.">
+        <a href="/memories" className="btn-soft">Memory book</a>
+      </PageHeader>
       <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
         <Card title={longDate(day)}>
           <form className="mb-3 flex gap-2"><input className="input" type="date" name="d" defaultValue={day.toISOString().slice(0, 10)} /><button className="btn-soft">Go</button></form>
@@ -29,6 +33,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
                 {e.high && <p><span className="mr-2 font-label text-[11px] font-semibold uppercase tracking-wider text-eucalyptus">High</span>{e.high}</p>}
                 {e.low && <p><span className="mr-2 font-label text-[11px] font-semibold uppercase tracking-wider text-rosewood">Low</span>{e.low}</p>}
                 {e.note && <p className="serif text-lg italic leading-snug text-espresso">{e.note}</p>}
+                {photosOn(e.date).length > 0 && <div className="flex flex-wrap gap-2 pt-1">{photosOn(e.date).map((p) => <img key={p.id} src={`/api/photos/${p.id}`} alt="" className="h-32 rounded-xl object-cover" />)}</div>}
               </div>
             </article>
           ))}

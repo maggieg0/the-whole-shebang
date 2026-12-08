@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ADMIN, AREAS, HUBS, areaForPath } from "@/lib/registry";
 import { Icon } from "./Icon";
+import { QuickAdd } from "./QuickAdd";
 
 function Item({ href, label, icon, active, small }: { href: string; label: string; icon?: string; active: boolean; small?: boolean }) {
   return (
@@ -68,7 +69,7 @@ function NavBody({ name }: { name: string }) {
   );
 }
 
-export function Shell({ name, alertCount, logout, children }: { name: string; alertCount: number; logout: () => Promise<void>; children: React.ReactNode }) {
+export function Shell({ name, alertCount, inboxCount, logout, quickAdd, children }: { name: string; alertCount: number; inboxCount: number; logout: () => Promise<void>; quickAdd: (f: FormData) => Promise<void>; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   const router = useRouter();
@@ -98,6 +99,7 @@ export function Shell({ name, alertCount, logout, children }: { name: string; al
           <Link href="/executive" className="btn-ghost hidden sm:inline-flex"><Icon name="layout" size={15} /> Executive Dashboard</Link>
           <Link href="/" className="serif text-lg text-espresso sm:hidden">The Whole Shebang</Link>
           <div className="ml-auto flex items-center gap-1.5">
+            <QuickAdd action={quickAdd} count={inboxCount} />
             <Link href="/notifications" aria-label="Notifications" className="btn-ghost relative">
               <Icon name="bell" size={18} />
               {alertCount > 0 && <span className="num absolute -right-0.5 -top-0.5 rounded-full bg-rosewood px-1.5 text-[10px] leading-4 text-white">{alertCount}</span>}

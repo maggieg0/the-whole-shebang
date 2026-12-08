@@ -2,13 +2,18 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { dayKey, eventsBetween, KIND_STYLE } from "@/lib/calendar";
-import { addDays, longDate, today } from "@/lib/format";
+import { addDays, longDate, shortDate, today } from "@/lib/format";
 import { fmtMetric, trackerByKey } from "@/lib/trackers";
 import { Card, ProgressBar } from "@/components/ui";
 import { TaskRow } from "@/components/TaskRow";
 import { addTask } from "../tasks/actions";
 import { logMetric } from "../track/actions";
 import { AREAS } from "@/lib/registry";
+import { getWeather, PLACE_SELECT, weatherPlace } from "@/lib/weather";
+import { Icon } from "@/components/Icon";
+import { CityForm } from "@/components/CityForm";
+import { endTravel } from "./actions";
+import { JournalForm } from "@/components/JournalForm";
 
 export const metadata = { title: "My Day" };
 
@@ -20,8 +25,14 @@ export default async function MyDay() {
     db.task.findMany({ where: { userId: user.id, done: false, repeat: "NONE", OR: [{ dueDate: { lte: t } }, { priority: 1, dueDate: null }] }, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "asc" }] }),
     db.task.findMany({ where: { userId: user.id, done: false, dueDate: { gt: t, lte: addDays(t, 3) } }, orderBy: { dueDate: "asc" }, take: 8 }),
     eventsBetween(user.id, t, addDays(t, 1)),
-    db.metricLog.findMany({ where: { userId: user.id, date: t, metric: { in: ["water", "steps", "mood", "sleep"] } } }),
+    db.metricLog.findMany({ where: { userId: user.id, date: t, metric: { in: ["water", "steps", "mood", "sleep", "energy"] } } }),
   ]);
+  const [me, entry] = await Promise.all([
+    db.user.findUnique({ where: { id: user.id }, select: PLACE_SELECT }),
+    db.journalEntry.findUnique({ where: { userId_date: { userId: user.id, date: t } } }),
+  ]);
+  const place = weatherPlace(me, t);
+  const weather = await getWeather(place.latitude, place.longitude);
   const doneToday = await db.task.count({ where: { userId: user.id, done: true, doneAt: { gte: new Date(Date.now() - 24 * 3600 * 1000) } } });
   const schedule = (events.get(dayKey(t)) ?? []).filter((e) => e.kind !== "Task");
   const times = [["MORNING", "Morning"], ["MIDDAY", "Midday"], ["EVENING", "Evening & night"], ["", "Any time"]] as const;
@@ -36,18 +47,29 @@ export default async function MyDay() {
           <h1 className="text-4xl font-medium text-espresso">My Day</h1>
           <p className="text-sm text-mocha">{routines.length} routines and {todos.length} to-dos across your life</p>
         </div>
+        <div className="flex flex-wrap items-end gap-6">
+        {weather && (
+          <div className={`card flex items-center gap-3 px-4 py-2.5 ${weather.severe ? "border-rosewood bg-blush/50" : ""}`}>
+            <Icon name={weather.icon} size={28} className={weather.severe ? "text-burgundy" : "text-eucalyptus"} />
+            <div>
+              <div className="num text-lg font-semibold text-espresso">{weather.high}° <span className="text-sm font-normal text-mocha">/ {weather.low}°</span></div>
+              <div className="text-xs text-mocha">{weather.label}{weather.rainChance ? ` · ${weather.rainChance}% rain` : ""}{` · ${place.name.split(",")[0]}`}</div>
+            </div>
+          </div>
+        )}
         {total > 0 && (
           <div className="w-56">
             <div className="mb-1 flex justify-between text-xs text-mocha"><span>Done today</span><span className="num">{doneToday} of {total}</span></div>
             <ProgressBar value={doneToday} max={total} />
           </div>
         )}
+        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
-          <Card title="Routines today" href="/operations">
-            {routines.length === 0 ? <p className="text-sm text-mocha">No routines today. Set them up in <Link className="link" href="/operations">Operations</Link>.</p> : (
+          <Card title="Routines today" href="/routines">
+            {routines.length === 0 ? <p className="text-sm text-mocha">No routines today. Set them up in <Link className="link" href="/routines">Routines</Link>.</p> : (
               <div className="grid gap-x-6 md:grid-cols-2">
                 {times.map(([k, label]) => {
                   const list = routines.filter((r) => (r.timeOfDay ?? "") === k);
@@ -92,19 +114,41 @@ export default async function MyDay() {
                   </form>
                 );
               })}
-              <form action={logMetric}>
-                <input type="hidden" name="metric" value="mood" />
-                <span className="label">Mood{m("mood") ? ` · ${fmtMetric(trackerByKey("mood")!, m("mood"))}` : ""}</span>
+              {(["energy", "mood"] as const).map((k) => (
+              <form key={k} action={logMetric}>
+                <input type="hidden" name="metric" value={k} />
+                <span className="label">{trackerByKey(k)!.title}{m(k) ? ` · ${fmtMetric(trackerByKey(k)!, m(k))}` : ""}</span>
                 <div className="grid grid-cols-5 gap-1">
-                  {trackerByKey("mood")!.scale!.map((s, i) => (
-                    <button key={s} name="value" value={i + 1} className={`rounded-lg border px-1 py-1.5 text-[11px] ${m("mood") === i + 1 ? "border-rosewood bg-blush text-burgundy" : "border-oat text-mocha hover:border-taupe"}`}>{s}</button>
+                  {trackerByKey(k)!.scale!.map((sc, i) => (
+                    <button key={sc} name="value" value={i + 1} className={`rounded-lg border px-0.5 py-1.5 text-[10px] ${m(k) === i + 1 ? "border-rosewood bg-blush text-burgundy" : "border-oat text-mocha hover:border-taupe"}`}>{sc}</button>
                   ))}
                 </div>
               </form>
+              ))}
             </div>
           </Card>
-          <Card title="Email">
-            <p className="text-sm text-mocha">Coming soon: your important email from every inbox, with promos and newsletters filtered out.</p>
+          <Card title="Journal" href="/journal">
+            <JournalForm entry={entry} date={t} />
+          </Card>
+          <Card title="Daily brief">
+            <p className="text-sm text-mocha">Coming soon, once your email and calendars are connected. Each morning it will gather:</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-mocha">
+              <li>Meetings, appointments and events on your calendars</li>
+              <li>Deadlines and due dates mentioned in email that aren't done yet</li>
+              <li>Urgent, high-priority email that needs a fast reply</li>
+              <li>Everything due today from every area of the app</li>
+            </ul>
+            <p className="mt-2 text-[11px] text-taupe">From Gmail, both work Outlook accounts and iCloud. Promos and newsletters stay out.</p>
+          </Card>
+          <Card title="Weather">
+            <p className="mb-3 text-sm text-mocha">
+              {weather ? "Showing" : "Weather is unavailable right now for"} {place.name}
+              {place.traveling ? <> while you're traveling, through {shortDate(place.until)}. Back to {weatherPlace({ ...me!, travelCity: null }, t).name.split(",")[0]} after that.</> : "."}
+            </p>
+            {place.traveling && <form action={endTravel} className="mb-3"><button className="btn-ghost text-xs">I'm home, switch back</button></form>}
+            <CityForm mode="travel" />
+            <p className="mt-2 text-[11px] text-taupe">Once your calendar is connected, trips on it will switch the city for you.</p>
+            <details className="mt-2 text-xs text-mocha"><summary className="cursor-pointer">Change home city</summary><div className="mt-2"><CityForm current={weatherPlace({ ...me!, travelCity: null }, t).name} /></div></details>
           </Card>
         </div>
       </div>

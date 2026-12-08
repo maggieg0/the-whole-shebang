@@ -53,7 +53,7 @@ export default async function NotificationsPage() {
             </ul>
           </Card>
           <Card title="What triggers one">
-            <p className="text-xs leading-relaxed text-mocha">Overdue and due-today to-dos, bills due within a week (autopay and pay-by-hand), budget categories near or over their limit, big purchases over $500, charges still pending after 5 days, late payments owed to you, posts going up today or tomorrow, car service coming due, and birthdays in the next week.</p>
+            <p className="text-xs leading-relaxed text-mocha">Overdue and due-today to-dos, bills due within a week (autopay and pay-by-hand), budget categories near or over their limit, big purchases over $500, charges still pending after 5 days, late payments owed to you, posts going up today or tomorrow, car service coming due, birthdays in the next week, food expiring within 3 days, and a Sunday nudge for your weekly review.</p>
           </Card>
         </div>
       </div>

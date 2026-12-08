@@ -16,6 +16,13 @@ model User {
   email        String   @unique
   name         String
   passwordHash String
+  city         String? // for the weather on My Day
+  latitude     Float?
+  longitude    Float?
+  travelCity   String? // overrides the home city for weather until travelUntil
+  travelLat    Float?
+  travelLon    Float?
+  travelUntil  DateTime?
   createdAt    DateTime @default(now())
 
   tasks        Task[]
@@ -30,6 +37,10 @@ model User {
   receivables  Receivable[]
   listItems    ListItem[]
   metrics      MetricLog[]
+  journal      JournalEntry[]
+  reviews      WeeklyReview[]
+  notes        Note[]
+  inbox        InboxItem[]
 }
 
 enum TaskArea {
@@ -50,6 +61,9 @@ enum Repeat {
   QUARTERLY
   SEMIANNUAL
   YEARLY
+  MONTH_END // last day of every month
+  FIRST_BUSINESS_DAY // first weekday of every month
+  BUSINESS_1ST_AND_16TH // first weekday of the month and first weekday after the 15th
 }
 
 model Task {
@@ -138,6 +152,10 @@ model Bill {
   repeat      Repeat          @default(MONTHLY)
   autopay     Boolean         @default(false)
   notes       String?
+  subscription Boolean        @default(false)
+  purpose     String? // what a subscription is for
+  link        String? // where to manage or cancel it
+  verdict     String? // KEEP, CANCEL or UNSURE from the last review
   active      Boolean         @default(true)
   categoryId  String?
   category    BudgetCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -267,9 +285,12 @@ model ListItem {
   title     String
   category  String?
   link      String?
+  link2     String? // a second link (e.g. the password manager entry)
+  extra     String? // an extra text field (e.g. username), labelled per list
   notes     String?
   done      Boolean  @default(false)
   rating    Int?
+  date      DateTime? // e.g. expiration date for the pantry list
   createdAt DateTime @default(now())
 
   @@index([userId, list])
@@ -287,4 +308,60 @@ model MetricLog {
   createdAt DateTime @default(now())
 
   @@index([userId, metric, date])
+}
+
+/// One optional journal entry per day. No streaks, no guilt.
+model JournalEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime
+  high      String?
+  low       String?
+  note      String?
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+}
+
+/// Sunday review of the week before and reset for the week ahead.
+model WeeklyReview {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cadence    String   @default("WEEK") // WEEK, MONTH, QUARTER, HALF, YEAR
+  weekStart  DateTime // first day of the period (the Sunday for weekly reviews)
+  money      String? // notes from the money check-in
+  wins       String?
+  challenges String?
+  grateful   String?
+  lessons    String?
+  focus      String? // priorities for the week ahead
+  resetDone  String? // reset checklist items ticked, comma separated
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, cadence, weekStart])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String?
+  pinned    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, pinned])
+}
+
+model InboxItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

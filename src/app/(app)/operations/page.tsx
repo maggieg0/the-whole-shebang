@@ -19,6 +19,9 @@ const CADENCES: { repeat: Repeat; label: string }[] = [
   { repeat: "QUARTERLY", label: "Quarterly" },
   { repeat: "SEMIANNUAL", label: "Every 6 months" },
   { repeat: "YEARLY", label: "Yearly" },
+  { repeat: "MONTH_END", label: "Month end" },
+  { repeat: "FIRST_BUSINESS_DAY", label: "1st business day" },
+  { repeat: "BUSINESS_1ST_AND_16TH", label: "Twice a month (business days)" },
 ];
 const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const TIME_ORDER: Record<string, number> = { MORNING: 0, MIDDAY: 1, EVENING: 2 };
@@ -37,10 +40,15 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Operations" subtitle="The routines that run your life, from daily to yearly, across every area" />
+      <PageHeader title="Operations" subtitle="The routines that run your life, from daily to yearly, across every area">
+        <div className="flex gap-2">
+          <Link href="/routines" className="btn-soft">Morning, night & weekly routines</Link>
+          <Link href="/review" className="btn-ghost">Review & Reset</Link>
+        </div>
+      </PageHeader>
 
       <div className="card mb-6 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full min-w-[900px] text-sm">
           <thead>
             <tr className="border-b border-line">
               <th className="eyebrow px-4 py-2.5 text-left">Area</th>

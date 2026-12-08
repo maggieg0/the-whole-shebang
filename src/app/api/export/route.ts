@@ -22,6 +22,10 @@ export async function GET() {
     people: await db.contact.findMany({ where }),
     lists: await db.listItem.findMany({ where }),
     trackers: await db.metricLog.findMany({ where }),
+    journal: await db.journalEntry.findMany({ where }),
+    weeklyReviews: await db.weeklyReview.findMany({ where }),
+    notes: await db.note.findMany({ where }),
+    inbox: await db.inboxItem.findMany({ where }),
   };
   return new Response(JSON.stringify(data, null, 2), {
     headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="whole-shebang-${new Date().toISOString().slice(0, 10)}.json"` },

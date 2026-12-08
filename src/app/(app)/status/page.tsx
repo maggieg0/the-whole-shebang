@@ -9,6 +9,8 @@ export const metadata = { title: "System Status" };
 
 export default async function StatusPage() {
   const user = await requireUser();
+  const me = await db.user.findUnique({ where: { id: user.id }, select: { city: true, latitude: true } });
+  const home = me?.city ?? "Birmingham, Alabama";
   const started = Date.now();
   let dbOk = true;
   try { await db.$queryRaw`SELECT 1`; } catch { dbOk = false; }
@@ -25,6 +27,11 @@ export default async function StatusPage() {
     ["People", db.contact.count({ where: { userId: user.id } })],
     ["List items", db.listItem.count({ where: { userId: user.id } })],
     ["Tracker entries", db.metricLog.count({ where: { userId: user.id } })],
+    ["Journal entries", db.journalEntry.count({ where: { userId: user.id } })],
+    ["Reviews & resets", db.weeklyReview.count({ where: { userId: user.id } })],
+    ["Notes", db.note.count({ where: { userId: user.id } })],
+    ["Quick Add Inbox", db.inboxItem.count({ where: { userId: user.id } })],
+    ["Subscriptions", db.bill.count({ where: { userId: user.id, subscription: true, active: true } })],
   ].map(async ([label, p]) => [label as string, await (p as Promise<number>)] as const)) : [];
   const modules = AREAS.flatMap((a) => a.groups.flatMap((g) => g.modules));
   const checks = [
@@ -32,8 +39,9 @@ export default async function StatusPage() {
     { name: "Database", ok: dbOk, detail: dbOk ? `Connected · answered in ${dbMs} ms` : "Can't reach the database" },
     { name: "Sign-in", ok: !!process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 16, detail: "Session key is set" },
     { name: "Time zone", ok: true, detail: TZ },
+    { name: "Weather", ok: true, detail: `Open-Meteo · ${home}` },
   ];
-  const integrations = ["Email (filtered inbox)", "Google / Outlook calendar", "Phone push notifications", "Text messages", "Bank & card feeds", "ShopMy", "LTK", "Amazon Storefront", "Instagram", "TikTok", "Pinterest", "YouTube", "Document storage (Vault)"];
+  const integrations = ["Gmail", "Outlook (MedWorks)", "Outlook (ThrIV)", "iCloud Mail", "Google / Outlook / iCloud calendars", "Phone push notifications", "Text messages", "Bank & card feeds", "ShopMy", "LTK", "Amazon Storefront", "Instagram", "TikTok", "Pinterest", "YouTube", "Document storage (Vault)"];
 
   return (
     <>

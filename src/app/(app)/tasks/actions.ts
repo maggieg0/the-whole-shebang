@@ -3,10 +3,10 @@ import { revalidatePath } from "next/cache";
 import type { Repeat, TaskArea } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { nextOccurrence, optStr, parseDate, str, today } from "@/lib/format";
+import { alignToRule, nextOccurrence, optStr, parseDate, str, today } from "@/lib/format";
 
 const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL"];
-const REPEATS: Repeat[] = ["NONE", "DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY"];
+const REPEATS: Repeat[] = ["NONE", "DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY", "MONTH_END", "FIRST_BUSINESS_DAY", "BUSINESS_1ST_AND_16TH"];
 const TIMES = ["MORNING", "MIDDAY", "EVENING"];
 
 function fields(form: FormData) {
@@ -33,6 +33,8 @@ export async function addTask(form: FormData) {
   if (!AREAS.includes(area) || !data.title) return;
   // A repeating task needs a start date; default to today.
   if (data.repeat !== "NONE" && !data.dueDate) data.dueDate = today();
+  // Calendar rules (end of month, business days) snap the first date onto the rule.
+  if (data.dueDate) data.dueDate = alignToRule(data.dueDate, data.repeat);
   await db.task.create({ data: { ...data, area, userId: user.id } });
   refresh();
 }
@@ -41,6 +43,7 @@ export async function updateTask(form: FormData) {
   const user = await requireUser();
   const data = fields(form);
   if (!data.title) return;
+  if (data.dueDate) data.dueDate = alignToRule(data.dueDate, data.repeat);
   await db.task.updateMany({ where: { id: str(form.get("id")), userId: user.id }, data });
   refresh();
 }

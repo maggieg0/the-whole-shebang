@@ -9,14 +9,16 @@ Life is organized like a set of companies ("areas"), each with its own home page
 
 | Area | Live now |
 | --- | --- |
-| Work | Work to-dos, My Day |
-| Consumer Core | Content ideas & pipeline, creator to-dos, clients & prospects (each with its own dashboard), dream brands, receivables |
-| Home & Auto | Chores & home to-dos, grocery list, home projects, inventory, car maintenance |
-| Finance | Accounts payable (overdue, next 14 days, 15–30 days, pending charges, paid year to date), expense management & budget, accounts receivable, credit score, 401(k), savings, savings goals |
-| Health & Wellness | Steps, water, sleep, mood, weight, workouts, supplements & meds, doctor & dental, recipes, health to-dos |
-| Personal & Leisure | Personal to-dos, goals, favorite finds, places to go, trips & packing, wish list, books, movies, shows |
+| Work | Work to-dos (with payroll, month-end and business-day repeats), My Day |
+| Consumer Core | Content ideas & pipeline, creator to-dos, clients & prospects (each with its own dashboard), brand gifting, dream brands, receivables |
+| Home & Auto | Chores & home to-dos, grocery list, home projects, inventory with apartment map, pantry expirations, package tracking, returns & warranties, renewals (car registration, license/ID, passport), car maintenance |
+| Finance | Accounts payable, subscriptions (keep/cancel), expense management & budget, accounts receivable, credit score, 401(k), savings, savings goals, accounts & logins (never passwords) |
+| Health & Wellness | Energy, mood, steps, water, sleep, weight, workouts, supplements & meds, doctor & dental, pantry, recipes, groceries, routines, health to-dos |
+| Personal & Leisure | Personal to-dos, goals, Review & Reset (weekly to yearly), routines, journal, someday/maybe, prayer requests, favorite finds, places, trips & packing, wish list, books, movies, shows |
 
-Pages across every area: Home (area tiles; your name opens the Executive Dashboard), Executive Dashboard (collage of everything), My Day, Calendar, Operations (routines from daily to yearly), People (directory, birthdays, gift ideas), Vault, Notifications, System Status, Admin (password change, data download).
+Pages across every area: Home (area tiles; your name opens the Executive Dashboard), Executive Dashboard (collage of everything), My Day (weather, routines, to-dos, check-in, journal), Calendar, Operations (routines from daily to yearly), Routines, Inbox (everything from the + quick-add button), People (directory, birthdays, gift ideas), Notes, Vault, Notifications, System Status, Admin (password change, data download).
+
+Weather comes from Open-Meteo (no key). It shows Birmingham, AL unless you set a home city or a trip city on My Day.
 
 To add or rearrange tools, edit `src/lib/registry.ts`. Simple lists live in `src/lib/lists.ts` and number trackers in `src/lib/trackers.ts`.
 

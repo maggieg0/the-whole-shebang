@@ -62,6 +62,7 @@ enum TaskArea {
   FINANCE
   HEALTH
   PERSONAL
+  PET
 }
 
 enum Repeat {

@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { alignToRule, nextOccurrence, optStr, parseDate, str, today } from "@/lib/format";
 
-const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL"];
+const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL", "PET"];
 const REPEATS: Repeat[] = ["NONE", "DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY", "MONTH_END", "FIRST_BUSINESS_DAY", "BUSINESS_1ST_AND_16TH"];
 const TIMES = ["MORNING", "MIDDAY", "EVENING"];
 const DEFAULT_ASSIGNER = "Wendell";

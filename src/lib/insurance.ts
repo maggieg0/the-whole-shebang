@@ -9,7 +9,8 @@ export const KINDS: { key: string; title: string; blurb: string }[] = [
   { key: "RENTERS", title: "Renters / Home", blurb: "Your belongings, liability and a place to stay" },
   { key: "LIFE", title: "Life", blurb: "Term or whole life" },
   { key: "DISABILITY", title: "Disability", blurb: "Income if you can't work" },
-  { key: "OTHER", title: "Other", blurb: "Pet, travel, umbrella, phone…" },
+  { key: "PET", title: "Pet", blurb: "Maisy's vet bills: accidents, illness and wellness" },
+  { key: "OTHER", title: "Other", blurb: "Travel, umbrella, phone…" },
 ];
 
 export const COVERAGE: Record<string, { group: string; items: string[] }[]> = {
@@ -52,8 +53,14 @@ export const COVERAGE: Record<string, { group: string; items: string[] }[]> = {
   DISABILITY: [
     { group: "Coverage", items: ["Short-term disability", "Long-term disability", "Percent of income paid", "Waiting (elimination) period", "Own-occupation definition", "Maternity leave pay", "Through work or your own"] },
   ],
+  PET: [
+    { group: "Accidents & illness", items: ["Accidents & injuries", "Illnesses (infections, ear and skin issues)", "Emergency & after-hours vet", "Surgery & hospital stays", "Cancer treatment", "Chronic conditions (allergies, arthritis, diabetes)", "Hereditary & breed-specific conditions", "Diagnostics (bloodwork, X-rays, ultrasound, MRI)", "Prescription medications", "Prescription food", "Dental illness & extractions", "Specialist & referral visits"] },
+    { group: "Wellness add-on", items: ["Annual exam", "Vaccines", "Flea, tick & heartworm prevention", "Routine dental cleaning", "Spay / neuter", "Microchip", "Wellness bloodwork & fecal test"] },
+    { group: "Extras", items: ["Behavioral therapy", "Alternative therapy (acupuncture, rehab)", "Exam fees on sick visits", "Lost pet advertising & reward", "Boarding if you're hospitalized", "Death & euthanasia costs"] },
+    { group: "Details to know", items: ["Deductible (yearly or per condition)", "Reimbursement % (70 / 80 / 90)", "Yearly payout limit", "Pre-existing condition exclusions", "Waiting periods (illness, orthopedic)", "Age limits or price increases with age", "Use any licensed vet"] },
+  ],
   OTHER: [
-    { group: "Coverage", items: ["Travel medical", "Trip cancellation", "Pet insurance", "Phone / device protection", "Umbrella liability", "Identity theft protection", "Legal plan"] },
+    { group: "Coverage", items: ["Travel medical", "Trip cancellation", "Phone / device protection", "Umbrella liability", "Identity theft protection", "Legal plan"] },
   ],
 };
 

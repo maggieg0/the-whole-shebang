@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { optStr, parseDate, str, today } from "@/lib/format";
 import { syncReturnErrand } from "@/lib/errands";
 
-const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL"];
+const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL", "PET"];
 const area = (v: FormDataEntryValue | null): TaskArea => (AREAS.includes(str(v) as TaskArea) ? (str(v) as TaskArea) : "PERSONAL");
 
 export async function addErrand(form: FormData) {

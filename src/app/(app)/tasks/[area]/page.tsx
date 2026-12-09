@@ -16,6 +16,7 @@ const PLACEHOLDER: Record<string, string> = {
   finance: "e.g. Move $200 to savings",
   health: "e.g. Schedule dentist cleaning",
   personal: "e.g. Buy birthday card for Mom",
+  maisy: "e.g. Grooming with Katharina at 11:15",
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ area: string }> }) {

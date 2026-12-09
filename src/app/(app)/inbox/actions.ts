@@ -16,7 +16,7 @@ export async function quickAdd(form: FormData) {
   revalidatePath("/", "layout");
 }
 
-const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL"];
+const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL", "PET"];
 
 /** Moves an inbox item to a to-do (task:AREA), an errand, a note (note) or a list (list:key). */
 export async function sortInbox(form: FormData) {

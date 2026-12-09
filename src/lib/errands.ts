@@ -3,15 +3,16 @@ import type { ListItem, Sale } from "@prisma/client";
 import { db } from "./db";
 import { addDays, today } from "./format";
 
-export const PLACES = ["Post Office", "UPS Store", "FedEx Office", "Dry cleaners", "Bank", "Pharmacy", "Target", "Grocery store", "Returns drop-off", "DMV", "Tailor", "Car wash", "Library", "Mall"];
+export const PLACES = ["Post Office", "SpeedX", "UPS Store", "FedEx Office", "Dry cleaners", "Bank", "Pharmacy", "Target", "Grocery store", "Returns drop-off", "DMV", "Tailor", "Car wash", "Library", "Mall"];
 export const SALE_PLATFORMS = ["Vinted", "Facebook Marketplace", "Poshmark", "eBay", "Mercari", "Depop", "Etsy", "ThredUp", "The RealReal", "OfferUp", "Instagram", "In person"];
-export const SALE_CARRIERS = ["USPS", "UPS", "FedEx", "DHL", "InPost", "Local pickup"];
+export const SALE_CARRIERS = ["SpeedX", "USPS", "UPS", "FedEx", "DHL", "InPost", "Local pickup"];
 export const SALE_TAG = "Shipping a sale";
 
 /** Where to drop a package for a carrier when you haven't said. */
 export function defaultDropOff(carrier: string | null): string | null {
   switch ((carrier ?? "").toLowerCase()) {
     case "usps": return "Post Office";
+    case "speedx": return "SpeedX";
     case "ups": return "UPS Store";
     case "fedex": return "FedEx Office";
     case "local pickup": return "Meet the buyer";

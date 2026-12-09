@@ -98,11 +98,14 @@ export async function importBrandGifts(form: FormData) {
   if (!rows.length) return;
   await db.brandGift.createMany({
     data: rows.map((r) => {
-      const s: GiftStage = valid.includes(stage) ? stage : r.tracking ? "SHIPPED" : "SELECTED";
+      // A status on the row wins; then the "They're all…" choice; then tracking means shipped.
+      const s: GiftStage = r.stage ?? (valid.includes(stage) ? stage : r.tracking ? "SHIPPED" : "SELECTED");
+      const final: GiftStage = s === "OFFERED" || s === "SELECTED" ? (r.tracking ? "SHIPPED" : s) : s;
+      const d = looseDate(r.date, t);
       return {
-        userId: user.id, brand: r.brand, items: r.items, itemsUnknown: r.itemsUnknown, tracking: r.tracking, carrier: r.tracking ? guessCarrier(r.tracking) : null,
-        stage: s === "OFFERED" || s === "SELECTED" ? (r.tracking ? "SHIPPED" : s) : s,
-        offeredDate: looseDate(r.date, t), shippedDate: r.tracking ? looseDate(r.date, t) : null, deliveredDate: s === "DELIVERED" ? looseDate(r.date, t) ?? t : null,
+        userId: user.id, brand: r.brand.slice(0, 200), items: r.items, itemsUnknown: r.itemsUnknown, tracking: r.tracking,
+        carrier: r.carrier ?? (r.tracking ? guessCarrier(r.tracking) : null), notes: r.notes ?? null,
+        stage: final, offeredDate: d, shippedDate: final === "SHIPPED" || final === "DELIVERED" ? d : null, deliveredDate: final === "DELIVERED" ? d ?? t : null,
       };
     }),
   });

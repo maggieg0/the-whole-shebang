@@ -16,7 +16,7 @@ export const VIDEO_STAGES: { value: VideoStage; label: string }[] = [
   { value: "EDITED", label: "Edited" },
   { value: "POSTED", label: "Posted" },
 ];
-export const CARRIERS = ["UPS", "USPS", "FedEx", "DHL", "Amazon", "OnTrac"];
+export const CARRIERS = ["UPS", "USPS", "FedEx", "DHL", "DHL eCommerce", "Amazon", "OnTrac", "ShipBob", "OSM", "Vanlo"];
 
 export const offerOf = (g: Pick<BrandGift, "stage">): GiftStage => (g.stage === "OFFERED" ? "OFFERED" : "SELECTED");
 export const shipOf = (g: Pick<BrandGift, "stage">) => (g.stage === "SHIPPED" || g.stage === "DELIVERED" ? g.stage : "NONE");
@@ -48,6 +48,7 @@ export function trackingUrl(carrier: string | null, tracking: string | null): st
     case "ups": return `https://www.ups.com/track?tracknum=${t}`;
     case "usps": return `https://tools.usps.com/go/TrackConfirmAction?tLabels=${t}`;
     case "fedex": return `https://www.fedex.com/fedextrack/?trknbr=${t}`;
+    case "dhl ecommerce": case "dhle": return `https://www.dhl.com/us-en/home/tracking/tracking-ecommerce.html?tracking-id=${t}`;
     case "dhl": return `https://www.dhl.com/us-en/home/tracking.html?tracking-id=${t}`;
     case "ontrac": return `https://www.ontrac.com/tracking/?number=${t}`;
     default: return `https://www.google.com/search?q=${t}`;
@@ -55,12 +56,54 @@ export function trackingUrl(carrier: string | null, tracking: string | null): st
 }
 
 /** Parse pasted rows (from a spreadsheet, a note or an email list) into gifts. */
-export type PastedGift = { brand: string; items: string | null; itemsUnknown: boolean; tracking: string | null; date: string | null };
-export function parsePasted(text: string): PastedGift[] {
+export type PastedGift = { brand: string; items: string | null; itemsUnknown: boolean; tracking: string | null; date: string | null; carrier?: string | null; stage?: GiftStage | null; notes?: string | null };
+
+const UNKNOWN = /^(unknown|\?|tbd|surprise)$/i;
+
+/** "Delivered", "Out for delivery", "Shipped", "Order placed"… -> a pipeline stage. */
+export function stageFromText(s: string | null | undefined): GiftStage | null {
+  const t = (s ?? "").toLowerCase();
+  if (!t) return null;
+  if (/deliver(ed)?$|^delivered|received|arrived/.test(t) && !/out for/.test(t)) return "DELIVERED";
+  if (/ship|transit|out for delivery|on the way/.test(t)) return "SHIPPED";
+  if (/placed|selected|ordered|chose|accepted|confirmed/.test(t)) return "SELECTED";
+  if (/offer|pitch|invite/.test(t)) return "OFFERED";
+  return null;
+}
+
+/** A list with a header row (Brand | Items | Status | Carrier | Tracking | Notes, any order, tabs or "|"). */
+function parseWithHeader(lines: string[]): PastedGift[] | null {
+  const sep = lines[0].includes("\t") ? "\t" : lines[0].includes("|") ? "|" : null;
+  if (!sep) return null;
+  const head = lines[0].split(sep).map((c) => c.trim().toLowerCase());
+  const col = (...names: string[]) => head.findIndex((h) => names.some((n) => h.startsWith(n)));
+  const c = { brand: col("brand"), items: col("item", "product"), status: col("status", "stage"), carrier: col("carrier", "shipping by", "shipped by"), tracking: col("tracking"), date: col("date"), notes: col("note", "commission") };
+  if (c.brand < 0 || (c.items < 0 && c.tracking < 0 && c.status < 0)) return null;
   const out: PastedGift[] = [];
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line) continue;
+  for (const line of lines.slice(1)) {
+    const cells = line.split(sep).map((x) => x.trim());
+    const get = (i: number) => (i >= 0 ? cells[i] || null : null);
+    const brand = get(c.brand);
+    if (!brand) continue;
+    const items = get(c.items);
+    const tracking = get(c.tracking)?.replace(/^#/, "").replace(/\s/g, "") || null;
+    out.push({
+      brand, items: items && UNKNOWN.test(items) ? null : items, itemsUnknown: !items || UNKNOWN.test(items),
+      tracking, date: get(c.date), carrier: get(c.carrier) ?? (tracking ? guessCarrier(tracking) : null), stage: stageFromText(get(c.status)), notes: get(c.notes),
+    });
+  }
+  return out;
+}
+
+export function parsePasted(text: string): PastedGift[] {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return [];
+  if (/^brand\b/i.test(lines[0])) {
+    const withHeader = parseWithHeader(lines);
+    if (withHeader) return withHeader;
+  }
+  const out: PastedGift[] = [];
+  for (const line of lines) {
     const cells = (line.includes("\t") ? line.split("\t") : line.split(/\s*[,|;]\s*|\s+[-–]\s+/)).map((c) => c.trim()).filter(Boolean);
     if (!cells.length) continue;
     if (/^brand$/i.test(cells[0])) continue; // header row
@@ -73,7 +116,7 @@ export function parsePasted(text: string): PastedGift[] {
       else words.push(c);
     }
     const items = words.join(", ") || null;
-    out.push({ brand, items: items && /^(unknown|\?|tbd|surprise)$/i.test(items) ? null : items, itemsUnknown: !items || /^(unknown|\?|tbd|surprise)$/i.test(items), tracking, date });
+    out.push({ brand, items: items && UNKNOWN.test(items) ? null : items, itemsUnknown: !items || UNKNOWN.test(items), tracking, date });
   }
   return out;
 }

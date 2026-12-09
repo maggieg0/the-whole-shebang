@@ -4,10 +4,13 @@ import { REPEAT_LABEL, dateInput, shortDate, today } from "@/lib/format";
 import { deleteTask, toggleTask, updateTask } from "@/app/(app)/tasks/actions";
 import { TaskFields } from "./TaskFields";
 import { FileChips, Files } from "./Files";
+import { SubtaskCount, Subtasks } from "./Subtasks";
+import { hasSubtasks } from "@/lib/subtasks";
 
 export function TaskRow({ task, showArea }: { task: Task; showArea?: boolean }) {
   const overdue = !task.done && task.dueDate && task.dueDate < today();
   const dueToday = !task.done && task.dueDate && task.dueDate.getTime() === today().getTime();
+  const subs = hasSubtasks(task.area);
   return (
     <li className="group flex items-start gap-3 px-4 py-3">
       <form action={toggleTask}>
@@ -30,6 +33,7 @@ export function TaskRow({ task, showArea }: { task: Task; showArea?: boolean }) 
             </span>
             <span className="mt-0.5 flex flex-wrap gap-2 text-xs text-mocha">
               {showArea && <span className="pill bg-champagne/70 text-mocha">{areaByTask(task.area).title}</span>}
+              {subs && <SubtaskCount taskId={task.id} />}
               {task.assignedBy && <span className="pill bg-mist text-olive">From {task.assignedBy}</span>}
               {task.dueDate && (
                 <span className={overdue ? "font-medium text-rosewood" : dueToday ? "font-medium text-gold" : ""}>
@@ -42,6 +46,7 @@ export function TaskRow({ task, showArea }: { task: Task; showArea?: boolean }) 
             </span>
             <FileChips owners={[{ kind: "task", id: task.id }]} />
           </summary>
+          {subs && <div className="mt-3 rounded-xl bg-linen p-3"><Subtasks taskId={task.id} /></div>}
           <form action={updateTask} className="mt-3 space-y-3 rounded-xl bg-linen p-3">
             <input type="hidden" name="id" value={task.id} />
             <TaskFields defaults={{ title: task.title, notes: task.notes ?? "", dueDate: dateInput(task.dueDate), priority: task.priority, repeat: task.repeat, timeOfDay: task.timeOfDay, assignedBy: task.assignedBy }} assigned={task.area === "WORK" || !!task.assignedBy} />

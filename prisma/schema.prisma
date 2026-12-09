@@ -94,8 +94,23 @@ model Task {
   done      Boolean   @default(false)
   doneAt    DateTime?
   createdAt DateTime  @default(now())
+  subtasks  Subtask[]
 
   @@index([userId, area, done])
+}
+
+/// A step inside a to-do (turned on per area in src/lib/subtasks.ts).
+model Subtask {
+  id        String    @id @default(cuid())
+  taskId    String
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  title     String
+  done      Boolean   @default(false)
+  doneAt    DateTime?
+  sort      Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  @@index([taskId, sort])
 }
 
 enum ContentStatus {

@@ -27,11 +27,11 @@ export async function eventsBetween(userId: string, from: Date, to: Date): Promi
   for (const r of records) add({ date: r.nextDueDate!, title: `${r.service} · ${r.vehicle.name}`, kind: "Car", href: "/car" });
   for (const r of receivables) add({ date: r.expectedDate!, title: `${r.source} ${money(r.amountCents)}`, kind: "Money in", href: "/receivables" });
   for (const e of external) {
-    const label = e.allDay ? e.title : `${e.start.toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" })} ${e.title}`;
+    const label = (e.allDay ? e.title : `${e.start.toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" })} ${e.title}`) + (e.joinLabel ? ` · ${e.joinLabel}` : "");
     if (e.allDay) {
       for (let d = new Date(Math.max(e.start.getTime(), from.getTime())); d < e.end && d < to; d = new Date(d.getTime() + 86_400_000)) add({ date: d, title: label, kind: "Meeting", href: e.url ?? "/connections" });
     } else {
-      add({ date: new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(e.start)}T00:00:00.000Z`), title: label, kind: "Meeting", href: e.url ?? "/connections" });
+      add({ date: new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(e.start)}T00:00:00.000Z`), title: label, kind: "Meeting", href: e.joinUrl ?? e.url ?? "/connections" });
     }
   }
   for (let y = from.getUTCFullYear(); y <= to.getUTCFullYear(); y++) {

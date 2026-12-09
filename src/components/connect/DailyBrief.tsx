@@ -82,7 +82,8 @@ export async function DailyBrief({ userId }: { userId: string }) {
                   <span className="num w-16 shrink-0 pt-0.5 text-xs text-mocha">{e.allDay ? "All day" : time(e.start)}</span>
                   <span className="min-w-0">
                     {e.url ? <a href={e.url} target="_blank" rel="noreferrer" className="block truncate text-espresso hover:text-rosewood">{e.title}</a> : <span className="block truncate text-espresso">{e.title}</span>}
-                    {(e.location || !e.allDay) && <span className="block truncate text-xs text-taupe">{[!e.allDay && `until ${time(e.end)}`, e.location].filter(Boolean).join(" · ")}</span>}
+                    {(e.location || !e.allDay) && <span className="block truncate text-xs text-taupe">{[!e.allDay && `until ${time(e.end)}`, e.location && !/^https?:/.test(e.location) ? e.location : null].filter(Boolean).join(" · ")}</span>}
+                    {e.joinUrl && <a href={e.joinUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center rounded-md bg-olive px-2 py-0.5 font-label text-[11px] font-semibold text-linen hover:bg-espresso">Join {e.joinLabel ?? "meeting"}</a>}
                   </span>
                 </li>
               ))}

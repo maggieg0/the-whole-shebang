@@ -55,7 +55,7 @@ export async function syncAccount(acc: MailAccount) {
       db.externalEvent.deleteMany({ where: { accountId: acc.id, end: { gt: w.eventsFrom }, start: { lt: w.eventsTo } } }),
       db.externalEvent.deleteMany({ where: { accountId: acc.id, end: { lt: new Date(now.getTime() - 3 * 86_400_000) } } }),
       db.externalEvent.createMany({
-        data: dedupe(r.events).map((e) => ({ accountId: acc.id, externalId: e.externalId.slice(0, 500), calendar: e.calendar?.slice(0, 120), title: e.title.slice(0, 300), location: e.location?.slice(0, 300), start: e.start, end: e.end, allDay: e.allDay, url: e.url })),
+        data: dedupe(r.events).map((e) => ({ accountId: acc.id, externalId: e.externalId.slice(0, 500), calendar: e.calendar?.slice(0, 120), title: e.title.slice(0, 300), location: e.location?.slice(0, 300), start: e.start, end: e.end, allDay: e.allDay, url: e.url, joinUrl: e.joinUrl?.slice(0, 1000), joinLabel: e.joinLabel })),
         skipDuplicates: true,
       }),
       // Old mail that's no longer useful.

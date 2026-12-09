@@ -4,7 +4,7 @@ import type { Sale, SaleStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { optStr, parseDate, parseMoney, str, today } from "@/lib/format";
-import { syncShipErrand } from "@/lib/errands";
+import { defaultDropOff, syncShipErrand } from "@/lib/errands";
 import { importTracker } from "@/lib/resale-import";
 import { redirect } from "next/navigation";
 
@@ -96,7 +96,10 @@ export async function advanceSale(form: FormData) {
   const typed = parseMoney(form.get("soldPrice"));
   if (status === "SOLD" && typed == null) return; // always ask what it actually sold for
   const soldPriceCents = typed ?? prev.soldPriceCents;
-  const sale = await db.sale.update({ where: { id: prev.id }, data: { status, soldPriceCents, ...stamp(status, prev, {}) } });
+  // Which label it ships with decides the stop: SpeedX drop-off or the Post Office.
+  const carrier = optStr(form.get("carrier"));
+  const ship = carrier ? { carrier, dropOff: defaultDropOff(carrier) } : {};
+  const sale = await db.sale.update({ where: { id: prev.id }, data: { status, soldPriceCents, ...ship, ...stamp(status, prev, {}) } });
   await after(sale);
 }
 
@@ -122,4 +125,14 @@ export async function importResale(form: FormData) {
   revalidatePath("/", "layout");
   const b = s.byStatus;
   redirect(`/resale?imported=${[s.created, s.updated, s.skipped, b.LISTED.count, b.LISTED.cents, b.SOLD.count, b.SOLD.cents, b.SHIPPED.count, b.SHIPPED.cents, b.PAID.count, b.PAID.cents].join(".")}`);
+}
+
+/** Switch a sold item between a SpeedX and a USPS label; its Ship errand moves stops. */
+export async function setSaleCarrier(form: FormData) {
+  const user = await requireUser();
+  const carrier = str(form.get("carrier"));
+  const prev = await db.sale.findFirst({ where: { id: str(form.get("id")), userId: user.id } });
+  if (!prev || !carrier) return;
+  const sale = await db.sale.update({ where: { id: prev.id }, data: { carrier, dropOff: defaultDropOff(carrier) } });
+  await after(sale);
 }

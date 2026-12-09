@@ -7,7 +7,8 @@ import { PLACES, SALE_CARRIERS, SALE_PLATFORMS, netCents } from "@/lib/errands";
 import { AddPanel, Empty, Field, Kpi, PageHeader } from "@/components/ui";
 import { FileChips, Files } from "@/components/Files";
 import { FilePicker } from "@/components/FilePicker";
-import { addSale, advanceSale, deleteSale, importResale, updateSale } from "./actions";
+import { addSale, advanceSale, deleteSale, importResale, setSaleCarrier, updateSale } from "./actions";
+import { SoldPrompt } from "@/components/SoldPrompt";
 
 export const metadata = { title: "Resale" };
 
@@ -126,14 +127,20 @@ export default async function ResalePage({ searchParams }: { searchParams: Promi
                   </div>
                   <FileChips owners={[{ kind: "sale", id: x.id }]} />
                 </div>
+                {x.status === "SOLD" && (
+                  <div className="flex items-center gap-1" role="group" aria-label="Which label">
+                    {["SpeedX", "USPS"].map((c) => (
+                      <form key={c} action={setSaleCarrier}>
+                        <input type="hidden" name="id" value={x.id} /><input type="hidden" name="carrier" value={c} />
+                        <button aria-pressed={x.carrier === c} className={`rounded-lg border px-2 py-1 text-[11px] ${x.carrier === c ? "border-eucalyptus bg-eucalyptus text-white" : "border-oat text-mocha hover:border-taupe"}`}>{c}</button>
+                      </form>
+                    ))}
+                  </div>
+                )}
                 {x.status === "SOLD" && <FilePicker kind="sale" ownerId={x.id} label="Shipping label or QR" />}
                 <span className={`pill ${TONE[x.status]}`}>{LABEL[x.status]}</span>
-                {NEXT[x.status] && (
-                  <form action={advanceSale} className="flex items-center gap-1">
-                    <input type="hidden" name="id" value={x.id} />
-                    {x.status === "LISTED" && <input className="input w-28 py-1 text-xs" name="soldPrice" inputMode="decimal" required placeholder={`Sold for${x.listPriceCents ? ` (${money(x.listPriceCents)})` : ""}`} aria-label="Sold for" title="What it actually sold for" />}
-                    <button className="btn-soft text-xs">{NEXT[x.status]}</button>
-                  </form>
+                {x.status === "LISTED" ? <SoldPrompt id={x.id} listPrice={x.listPriceCents ? centsToInput(x.listPriceCents) : undefined} action={advanceSale} /> : NEXT[x.status] && (
+                  <form action={advanceSale}><input type="hidden" name="id" value={x.id} /><button className="btn-soft text-xs">{NEXT[x.status]}</button></form>
                 )}
               </div>
               <details className="mt-1">

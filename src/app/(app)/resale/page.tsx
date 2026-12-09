@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { centsToInput, dateInput, money, shortDate, today } from "@/lib/format";
 import { PLACES, SALE_CARRIERS, SALE_PLATFORMS, netCents } from "@/lib/errands";
 import { AddPanel, Empty, Field, Kpi, PageHeader } from "@/components/ui";
+import { FileChips, Files } from "@/components/Files";
+import { FilePicker } from "@/components/FilePicker";
 import { addSale, advanceSale, deleteSale, importResale, updateSale } from "./actions";
 
 export const metadata = { title: "Resale" };
@@ -122,12 +124,14 @@ export default async function ResalePage({ searchParams }: { searchParams: Promi
                     ].filter(Boolean).join(" · ")}
                     {x.status === "SOLD" && x.shipBy && <span className={x.shipBy < t ? "text-burgundy" : "text-rosewood"}> · ship by {shortDate(x.shipBy)}</span>}
                   </div>
+                  <FileChips owners={[{ kind: "sale", id: x.id }]} />
                 </div>
+                {x.status === "SOLD" && <FilePicker kind="sale" ownerId={x.id} label="Shipping label or QR" />}
                 <span className={`pill ${TONE[x.status]}`}>{LABEL[x.status]}</span>
                 {NEXT[x.status] && (
                   <form action={advanceSale} className="flex items-center gap-1">
                     <input type="hidden" name="id" value={x.id} />
-                    {x.status === "LISTED" && <input className="input w-20 py-1 text-xs" name="soldPrice" inputMode="decimal" placeholder={x.listPriceCents ? centsToInput(x.listPriceCents) : "Price"} aria-label="Sold for" />}
+                    {x.status === "LISTED" && <input className="input w-28 py-1 text-xs" name="soldPrice" inputMode="decimal" required placeholder={`Sold for${x.listPriceCents ? ` (${money(x.listPriceCents)})` : ""}`} aria-label="Sold for" title="What it actually sold for" />}
                     <button className="btn-soft text-xs">{NEXT[x.status]}</button>
                   </form>
                 )}
@@ -139,6 +143,7 @@ export default async function ResalePage({ searchParams }: { searchParams: Promi
                   <SaleFields s={x} inventory={x.inventoryItemId ? [...inventory, ...(inventory.some((i) => i.id === x.inventoryItemId) ? [] : [{ id: x.inventoryItemId, name: x.item, location: "sold", valueCents: null }])] : inventory} />
                   <div className="flex justify-between"><button className="btn">Save</button><button formAction={deleteSale} className="btn-danger">Delete</button></div>
                 </form>
+                <div className="mt-2 rounded-xl bg-linen p-3"><Files kind="sale" ownerId={x.id} label="Label, QR code or photo" /></div>
               </details>
             </li>
           ))}

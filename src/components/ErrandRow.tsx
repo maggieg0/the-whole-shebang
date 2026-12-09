@@ -4,6 +4,8 @@ import { areaByTask } from "@/lib/registry";
 import { shortDate } from "@/lib/format";
 import { SALE_TAG } from "@/lib/errands";
 import { toggleErrand } from "@/app/(app)/errands/actions";
+import { FileChips } from "./Files";
+import { errandOwners } from "@/lib/files";
 
 export function ErrandRow({ e, t, showPlace }: { e: Errand; t: Date; showPlace?: boolean }) {
   const late = !e.done && e.dueDate && e.dueDate < t;
@@ -20,6 +22,7 @@ export function ErrandRow({ e, t, showPlace }: { e: Errand; t: Date; showPlace?:
           {[showPlace && e.place, areaByTask(e.area).title, e.notes].filter(Boolean).join(" · ")}
           {e.dueDate && !e.done && <span className={late ? "text-burgundy" : due ? "text-rosewood" : ""}> · {late ? "was due" : "by"} {shortDate(e.dueDate)}</span>}
         </div>
+        <FileChips owners={errandOwners(e)} />
       </div>
     </li>
   );

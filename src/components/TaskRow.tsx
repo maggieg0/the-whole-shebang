@@ -3,6 +3,7 @@ import { areaByTask } from "@/lib/registry";
 import { REPEAT_LABEL, dateInput, shortDate, today } from "@/lib/format";
 import { deleteTask, toggleTask, updateTask } from "@/app/(app)/tasks/actions";
 import { TaskFields } from "./TaskFields";
+import { FileChips, Files } from "./Files";
 
 export function TaskRow({ task, showArea }: { task: Task; showArea?: boolean }) {
   const overdue = !task.done && task.dueDate && task.dueDate < today();
@@ -29,6 +30,7 @@ export function TaskRow({ task, showArea }: { task: Task; showArea?: boolean }) 
             </span>
             <span className="mt-0.5 flex flex-wrap gap-2 text-xs text-mocha">
               {showArea && <span className="pill bg-champagne/70 text-mocha">{areaByTask(task.area).title}</span>}
+              {task.assignedBy && <span className="pill bg-mist text-olive">From {task.assignedBy}</span>}
               {task.dueDate && (
                 <span className={overdue ? "font-medium text-rosewood" : dueToday ? "font-medium text-gold" : ""}>
                   {overdue ? "Overdue · " : ""}{shortDate(task.dueDate)}
@@ -38,15 +40,17 @@ export function TaskRow({ task, showArea }: { task: Task; showArea?: boolean }) 
               {task.timeOfDay && <span>{task.timeOfDay === "MORNING" ? "Morning" : task.timeOfDay === "MIDDAY" ? "Midday" : "Evening"}</span>}
               {task.notes && <span className="truncate italic">{task.notes}</span>}
             </span>
+            <FileChips owners={[{ kind: "task", id: task.id }]} />
           </summary>
           <form action={updateTask} className="mt-3 space-y-3 rounded-xl bg-linen p-3">
             <input type="hidden" name="id" value={task.id} />
-            <TaskFields defaults={{ title: task.title, notes: task.notes ?? "", dueDate: dateInput(task.dueDate), priority: task.priority, repeat: task.repeat, timeOfDay: task.timeOfDay }} />
+            <TaskFields defaults={{ title: task.title, notes: task.notes ?? "", dueDate: dateInput(task.dueDate), priority: task.priority, repeat: task.repeat, timeOfDay: task.timeOfDay, assignedBy: task.assignedBy }} assigned={task.area === "WORK" || !!task.assignedBy} />
             <div className="flex justify-between">
               <button className="btn">Save</button>
               <button formAction={deleteTask} className="btn-danger">Delete</button>
             </div>
           </form>
+          <div className="mt-2 rounded-xl bg-linen p-3"><Files kind="task" ownerId={task.id} /></div>
         </details>
       </div>
     </li>

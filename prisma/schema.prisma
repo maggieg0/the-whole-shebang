@@ -50,6 +50,7 @@ model User {
   brandGifts   BrandGift[]
   errands      Errand[]
   sales        Sale[]
+  attachments  Attachment[]
   outfits      Outfit[]
   photos       Photo[]
 }
@@ -83,6 +84,7 @@ model Task {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   area      TaskArea
   title     String
+  assignedBy String? // who gave you this one (e.g. Wendell at work)
   notes     String?
   dueDate   DateTime?
   priority  Int       @default(2) // 1 high, 2 normal, 3 low
@@ -643,6 +645,7 @@ model Errand {
   place     String? // where you have to go: Post Office, UPS Store, dry cleaners, bank
   dueDate   DateTime?
   saleId    String?   @unique // set when it's "Ship: item" for a resale
+  returnId  String?   @unique // set when it's "Return: item" from Returns & Warranties
   notes     String?
   done      Boolean   @default(false)
   doneAt    DateTime?
@@ -694,4 +697,21 @@ model Sale {
 
   @@index([userId, status])
   @@unique([userId, ref])
+}
+
+/// A reference file (screenshot, photo, PDF, shipping label) attached to a to-do, errand, sale or list item.
+/// Kept in the database, so it stays private behind your login.
+model Attachment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // task | errand | sale | list
+  ownerId   String
+  name      String
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([userId, kind, ownerId])
 }

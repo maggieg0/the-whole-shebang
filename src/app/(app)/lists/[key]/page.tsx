@@ -7,6 +7,7 @@ import { listByKey, type ListConfig } from "@/lib/lists";
 import { areaBySlug } from "@/lib/registry";
 import { addDays, centsToInput, dateInput, money, shortDate, today } from "@/lib/format";
 import { AddPanel, Empty, Field, PageHeader } from "@/components/ui";
+import { FileChips, Files } from "@/components/Files";
 import { addListItem, checkPrice, deleteListItem, toggleListItem, updateListItem } from "../actions";
 
 export async function generateMetadata({ params }: { params: Promise<{ key: string }> }) {
@@ -94,6 +95,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
             )}
             {i.notes && <span className="truncate">{i.notes}</span>}
           </div>
+          <FileChips owners={[{ kind: "list", id: i.id }]} />
         </summary>
         {i.link && <a href={i.link} target="_blank" rel="noreferrer" className="link mt-2 block truncate text-xs">{i.link}</a>}
         {i.link2 && <a href={i.link2} target="_blank" rel="noreferrer" className="link mt-1 block truncate text-xs">{cfg.link2Label}</a>}
@@ -109,6 +111,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
           <ItemFields cfg={cfg} item={i} inventory={inventory} />
           <div className="flex justify-between"><button className="btn">Save</button><button formAction={deleteListItem} className="btn-danger">Delete</button></div>
         </form>
+        <div className="mt-2 rounded-xl bg-linen p-3"><Files kind="list" ownerId={i.id} /></div>
       </details>
     </li>
   );

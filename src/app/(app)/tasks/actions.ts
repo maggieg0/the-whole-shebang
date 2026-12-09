@@ -8,6 +8,7 @@ import { alignToRule, nextOccurrence, optStr, parseDate, str, today } from "@/li
 const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL"];
 const REPEATS: Repeat[] = ["NONE", "DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY", "MONTH_END", "FIRST_BUSINESS_DAY", "BUSINESS_1ST_AND_16TH"];
 const TIMES = ["MORNING", "MIDDAY", "EVENING"];
+const DEFAULT_ASSIGNER = "Wendell";
 
 function fields(form: FormData) {
   const repeat = str(form.get("repeat")) as Repeat;
@@ -19,6 +20,8 @@ function fields(form: FormData) {
     priority: [1, 2, 3].includes(priority) ? priority : 2,
     repeat: REPEATS.includes(repeat) ? repeat : "NONE",
     timeOfDay: TIMES.includes(str(form.get("timeOfDay"))) ? str(form.get("timeOfDay")) : null,
+    // "Assigned by" box, or the one-tap "From Wendell" checkbox on quick add.
+    ...(form.has("assignedBy") || form.has("fromBoss") ? { assignedBy: optStr(form.get("assignedBy")) ?? (form.get("fromBoss") === "on" ? DEFAULT_ASSIGNER : null) } : {}),
   };
 }
 
@@ -68,6 +71,7 @@ export async function toggleTask(form: FormData) {
 
 export async function deleteTask(form: FormData) {
   const user = await requireUser();
+  await db.attachment.deleteMany({ where: { userId: user.id, kind: "task", ownerId: str(form.get("id")) } });
   await db.task.deleteMany({ where: { id: str(form.get("id")), userId: user.id } });
   refresh();
 }
@@ -76,5 +80,29 @@ export async function clearDone(form: FormData) {
   const user = await requireUser();
   const area = str(form.get("area")) as TaskArea;
   await db.task.deleteMany({ where: { userId: user.id, area, done: true } });
+  refresh();
+}
+
+/** Paste many to-dos at once, one per line: Title | due date | assigned by | notes (all but the title optional). */
+export async function addTasksBulk(form: FormData) {
+  const user = await requireUser();
+  const area = str(form.get("area")) as TaskArea;
+  if (!AREAS.includes(area)) return;
+  const allFrom = form.get("fromBoss") === "on" ? DEFAULT_ASSIGNER : null;
+  const now = today();
+  const rows = str(form.get("lines")).split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim()).filter(Boolean);
+  for (const line of rows) {
+    const cells = (line.includes("\t") ? line.split("\t") : line.split(/\s+\|\s+|\s*\|\s*/)).map((c) => c.trim());
+    const [title, due = "", by = "", notes = ""] = cells;
+    if (!title) continue;
+    let dueDate = parseDate(due);
+    if (!dueDate) {
+      const m = due.match(/^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?$/);
+      if (m) dueDate = new Date(Date.UTC(m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : now.getUTCFullYear(), +m[1] - 1, +m[2]));
+      else if (/^today$/i.test(due)) dueDate = now;
+      else if (/^tomorrow$/i.test(due)) dueDate = new Date(now.getTime() + 86_400_000);
+    }
+    await db.task.create({ data: { userId: user.id, area, title: title.slice(0, 300), dueDate, assignedBy: by || allFrom, notes: notes || null, priority: 2, repeat: "NONE" } });
+  }
   refresh();
 }

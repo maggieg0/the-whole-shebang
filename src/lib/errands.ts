@@ -1,5 +1,5 @@
 // Errands: things you physically go do. Sales you need to ship become errands on their own.
-import type { Sale } from "@prisma/client";
+import type { ListItem, Sale } from "@prisma/client";
 import { db } from "./db";
 import { addDays, today } from "./format";
 
@@ -42,3 +42,28 @@ export async function syncShipErrand(sale: Sale) {
 }
 
 export const netCents = (s: Pick<Sale, "soldPriceCents" | "feesCents">) => (s.soldPriceCents ?? 0) - (s.feesCents ?? 0);
+
+export const RETURN_TAG = "Return";
+const RETURN_KINDS = [null, "", "Return", "Exchange"];
+
+/** Returns and exchanges (not warranties) become "Return: item" errands at the store. */
+export async function syncReturnErrand(item: ListItem) {
+  if (item.list !== "returns") return;
+  const existing = await db.errand.findUnique({ where: { returnId: item.id } });
+  const wanted = RETURN_KINDS.includes(item.category);
+  if (!wanted) {
+    if (existing && !existing.done) await db.errand.delete({ where: { id: existing.id } });
+    return;
+  }
+  if (item.done && !existing) return;
+  const data = {
+    title: `${item.category === "Exchange" ? "Exchange" : "Return"}: ${item.title}`,
+    place: item.extra ?? "Returns drop-off",
+    dueDate: item.date,
+    notes: item.notes,
+    done: item.done,
+    doneAt: item.done ? existing?.doneAt ?? today() : null,
+  };
+  if (existing) await db.errand.update({ where: { id: existing.id }, data });
+  else await db.errand.create({ data: { ...data, userId: item.userId, area: "HOME", returnId: item.id } });
+}

@@ -6,9 +6,11 @@ import { AREAS, areaByTask } from "@/lib/registry";
 import { dateInput, shortDate, today } from "@/lib/format";
 import { PLACES, SALE_TAG } from "@/lib/errands";
 import { AddPanel, Empty, Field, Kpi, PageHeader } from "@/components/ui";
-import { addErrand, deleteErrand, finishPlace, updateErrand } from "./actions";
+import { addErrand, addReturn, deleteErrand, finishPlace, updateErrand } from "./actions";
 import { ErrandRow } from "@/components/ErrandRow";
 import { QuickDate } from "@/components/QuickDate";
+import { Files } from "@/components/Files";
+import { FilePicker } from "@/components/FilePicker";
 
 export const metadata = { title: "Errands" };
 
@@ -33,12 +35,14 @@ export default async function ErrandsPage({ searchParams }: { searchParams: Prom
   const where: Prisma.ErrandWhereInput = { userId: user.id };
   if (a) where.area = a as TaskArea;
   if (f === "sale") where.saleId = { not: null };
+  if (f === "returns") where.returnId = { not: null };
   const [open, done] = await Promise.all([
     db.errand.findMany({ where: { ...where, done: false }, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }] }),
     db.errand.findMany({ where: { ...where, done: true }, orderBy: { doneAt: "desc" }, take: 15 }),
   ]);
+  const returns = open.filter((e) => e.returnId);
   const places = new Map<string, Errand[]>();
-  for (const e of open) places.set(e.place ?? "", [...(places.get(e.place ?? "") ?? []), e]);
+  for (const e of open.filter((x) => !x.returnId)) places.set(e.place ?? "", [...(places.get(e.place ?? "") ?? []), e]);
   const stops = [...places.entries()].sort(([pa, la], [pb, lb]) => (pa === "" ? 1 : pb === "" ? -1 : 0) || lb.length - la.length || (la[0].dueDate?.getTime() ?? Infinity) - (lb[0].dueDate?.getTime() ?? Infinity));
   const dueNow = open.filter((e) => e.dueDate && e.dueDate <= t).length;
   const sales = open.filter((e) => e.saleId).length;
@@ -66,10 +70,30 @@ export default async function ErrandsPage({ searchParams }: { searchParams: Prom
       </AddPanel>
       <div className="mb-5 flex flex-wrap gap-2">
         {chip("/errands", "All", !a && !f)}
+        {chip("/errands?f=returns", "Returns to make", f === "returns")}
         {chip("/errands?f=sale", SALE_TAG, f === "sale")}
         {AREAS.map((x) => chip(`/errands?a=${x.taskArea}`, x.title, a === x.taskArea))}
       </div>
-      {open.length === 0 ? <Empty>No errands. Enjoy staying in.</Empty> : (
+      {(f === "returns" || (!f && !a) || returns.length > 0) && f !== "sale" && (
+        <section className="card mb-5 p-4">
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="serif text-xl text-espresso">Returns to make</h2>
+            <Link href="/lists/returns" className="font-label text-[11px] font-semibold uppercase tracking-wider text-rosewood hover:underline">Returns & Warranties</Link>
+          </div>
+          <form action={addReturn} className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-linen p-2">
+            <input className="input min-w-44 flex-[2]" name="title" required placeholder="What's going back: Target pillows…" aria-label="Item to return" />
+            <input className="input min-w-32 flex-1" name="place" list="places" placeholder="Store or drop-off" aria-label="Store or drop-off" />
+            <select className="input w-28" name="kind" aria-label="Return or exchange"><option>Return</option><option>Exchange</option></select>
+            <QuickDate compact label="Return by" />
+            <button className="btn">Add return</button>
+          </form>
+          {returns.length === 0 ? <p className="text-sm text-mocha">Nothing to take back.</p> : (
+            <ul className="divide-y divide-line">{[...returns].sort((x, y) => (x.dueDate?.getTime() ?? Infinity) - (y.dueDate?.getTime() ?? Infinity)).map((e) => <ErrandRow key={e.id} e={e} t={t} showPlace />)}</ul>
+          )}
+          <p className="mt-1 text-[11px] text-taupe">Returns you add here, or on Returns & Warranties, show up in both places. Check one off and it&apos;s marked handled.</p>
+        </section>
+      )}
+      {stops.length === 0 ? (returns.length ? null : <Empty>No errands. Enjoy staying in.</Empty>) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {stops.map(([place, list]) => (
             <section key={place || "none"} className="card p-4">
@@ -80,12 +104,14 @@ export default async function ErrandsPage({ searchParams }: { searchParams: Prom
               <ul className="divide-y divide-line">{list.map((e) => (
                 <div key={e.id}>
                   <ErrandRow e={e} t={t} />
+                  {e.saleId && <div className="-mt-1 mb-1 ml-8"><FilePicker kind="sale" ownerId={e.saleId} label="Shipping label or QR" /></div>}
                   <details className="-mt-1 mb-2 ml-8">
                     <summary className="cursor-pointer text-[11px] text-rosewood">Edit</summary>
                     <form action={updateErrand} className="mt-2 space-y-2 rounded-xl bg-linen p-3">
                       <input type="hidden" name="id" value={e.id} /><ErrandFields e={e} />
                       <div className="flex justify-between"><button className="btn">Save</button><button formAction={deleteErrand} className="btn-danger">Delete</button></div>
                     </form>
+                    <div className="mt-2 rounded-xl bg-linen p-3"><Files kind="errand" ownerId={e.id} /></div>
                   </details>
                 </div>
               ))}</ul>

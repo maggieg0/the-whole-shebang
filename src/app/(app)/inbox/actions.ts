@@ -17,7 +17,7 @@ export async function quickAdd(form: FormData) {
 
 const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL"];
 
-/** Moves an inbox item to a to-do (task:AREA), a note (note) or a list (list:key). */
+/** Moves an inbox item to a to-do (task:AREA), an errand, a note (note) or a list (list:key). */
 export async function sortInbox(form: FormData) {
   const user = await requireUser();
   const item = await db.inboxItem.findFirst({ where: { id: str(form.get("id")), userId: user.id } });
@@ -27,6 +27,8 @@ export async function sortInbox(form: FormData) {
   const [kind, key] = dest.split(":");
   if (kind === "task" && AREAS.includes(key as TaskArea)) {
     await db.task.create({ data: { userId: user.id, area: key as TaskArea, title: text, dueDate: parseDate(form.get("dueDate")) } });
+  } else if (kind === "errand") {
+    await db.errand.create({ data: { userId: user.id, title: text, dueDate: parseDate(form.get("dueDate")) } });
   } else if (kind === "note") {
     const [first, ...rest] = text.split("\n");
     await db.note.create({ data: { userId: user.id, title: first.slice(0, 120), body: rest.join("\n").trim() || (first.length > 120 ? first : null) } });

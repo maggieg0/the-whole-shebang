@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { optStr, parseDate, parseMoney, str, today } from "@/lib/format";
 import { syncShipErrand } from "@/lib/errands";
+import { importTracker } from "@/lib/resale-import";
+import { redirect } from "next/navigation";
 
 const STATUSES: SaleStatus[] = ["LISTED", "SOLD", "SHIPPED", "PAID"];
 
@@ -48,6 +50,9 @@ async function fields(form: FormData, userId: string) {
     shipBy: parseDate(form.get("shipBy")),
     link: optStr(form.get("link")),
     notes: optStr(form.get("notes")),
+    targetCents: parseMoney(form.get("target")),
+    minCents: parseMoney(form.get("min")),
+    details: optStr(form.get("details")),
     listedDate: parseDate(form.get("listedDate")),
     soldDate: parseDate(form.get("soldDate")),
     shippedDate: parseDate(form.get("shippedDate")),
@@ -102,4 +107,16 @@ export async function deleteSale(form: FormData) {
   if (sale.inventoryItemId) await db.inventoryItem.updateMany({ where: { id: sale.inventoryItemId, userId: user.id }, data: { goneAt: null, goneNote: null } });
   await db.sale.delete({ where: { id: sale.id } });
   revalidatePath("/", "layout");
+}
+
+/** Upload your tracker spreadsheet (CSV). Matching Item IDs update; new ones are added. */
+export async function importResale(form: FormData) {
+  const user = await requireUser();
+  const file = form.get("file");
+  const text = file instanceof File && file.size ? await file.text() : str(form.get("csv"));
+  if (!text.trim()) return;
+  const s = await importTracker(user.id, text);
+  revalidatePath("/", "layout");
+  const b = s.byStatus;
+  redirect(`/resale?imported=${[s.created, s.updated, s.skipped, b.LISTED.count, b.LISTED.cents, b.SOLD.count, b.SOLD.cents, b.SHIPPED.count, b.SHIPPED.cents, b.PAID.count, b.PAID.cents].join(".")}`);
 }

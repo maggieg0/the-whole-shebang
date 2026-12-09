@@ -664,6 +664,15 @@ model Sale {
   userId          String
   user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   item            String
+  ref             String? // your own item ID (e.g. AP001), used to match re-imports
+  brand           String?
+  size            String?
+  condition       String?
+  views           Int?
+  favorites       Int?
+  targetCents     Int? // price you'd like
+  minCents        Int? // lowest you'll take
+  details         String? // longer listing notes from your tracker
   inventoryItemId String?
   platform        String?
   status          SaleStatus @default(LISTED)
@@ -684,4 +693,5 @@ model Sale {
   createdAt       DateTime   @default(now())
 
   @@index([userId, status])
+  @@unique([userId, ref])
 }

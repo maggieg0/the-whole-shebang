@@ -39,12 +39,13 @@ export async function morningText(userId: string) {
 export async function sundayDigestText(userId: string) {
   const t = today();
   const end = addDays(t, 7);
-  const [events, bills, tasks, contacts, renewals] = await Promise.all([
+  const [events, bills, tasks, contacts, renewals, giftPosts] = await Promise.all([
     eventsBetween(userId, addDays(t, 1), end),
     db.bill.findMany({ where: { userId, active: true, dueDate: { gte: t, lt: end } }, orderBy: { dueDate: "asc" } }),
     db.task.count({ where: { userId, done: false, repeat: "NONE", dueDate: { gte: t, lt: end } } }),
     db.contact.findMany({ where: { userId, birthday: { not: null } }, select: { name: true, birthday: true } }),
-    db.listItem.findMany({ where: { userId, done: false, list: { in: ["returns", "renewals", "packages", "brand-gifting"] }, date: { gte: t, lt: end } }, orderBy: { date: "asc" } }),
+    db.listItem.findMany({ where: { userId, done: false, list: { in: ["returns", "renewals", "packages"] }, date: { gte: t, lt: end } }, orderBy: { date: "asc" } }),
+    db.brandGift.findMany({ where: { userId, postBy: { gte: t, lt: end }, OR: [{ unboxing: { not: "POSTED" } }, { usingVideo: { not: "POSTED" } }] }, orderBy: { postBy: "asc" } }),
   ]);
   const lines = ["Your week ahead"];
   for (let i = 1; i <= 6; i++) {
@@ -56,6 +57,7 @@ export async function sundayDigestText(userId: string) {
   const bdays = contacts.filter((c) => nextBirthday(c.birthday!) < end);
   if (bdays.length) lines.push(`Birthdays: ${bdays.map((c) => `${c.name} ${shortDate(nextBirthday(c.birthday!))}`).join(", ")}`);
   if (renewals.length) lines.push(`Deadlines: ${renewals.map((r) => `${r.title} ${shortDate(r.date)}`).join(", ")}`);
+  if (giftPosts.length) lines.push(`Gifted posts due: ${giftPosts.map((g) => `${g.brand} ${shortDate(g.postBy)}`).join(", ")}`);
   if (tasks) lines.push(`${tasks} to-do${tasks > 1 ? "s" : ""} due this week`);
   lines.push("", "Time for your weekly review & reset when you're ready.");
   return lines.join("\n");

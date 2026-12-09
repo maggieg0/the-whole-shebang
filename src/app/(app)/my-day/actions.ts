@@ -37,9 +37,10 @@ export async function endTravel() {
 export async function saveJournal(form: FormData) {
   const user = await requireUser();
   const date = parseDate(form.get("date")) ?? today();
-  const data = { high: optStr(form.get("high")), low: optStr(form.get("low")), note: optStr(form.get("note")) };
+  const answer = optStr(form.get("answer"));
+  const data = { high: optStr(form.get("high")), low: optStr(form.get("low")), note: optStr(form.get("note")), answer, prompt: answer ? optStr(form.get("prompt")) : null };
   await savePhoto(user.id, "JOURNAL", str(form.get("photo")) || null, { refDate: date });
-  if (!data.high && !data.low && !data.note) {
+  if (!data.high && !data.low && !data.note && !data.answer) {
     await db.journalEntry.deleteMany({ where: { userId: user.id, date } });
   } else {
     await db.journalEntry.upsert({ where: { userId_date: { userId: user.id, date } }, update: data, create: { ...data, date, userId: user.id } });

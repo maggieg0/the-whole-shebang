@@ -30,6 +30,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
             <article key={e.id} className="card p-4">
               <a href={`/journal?d=${e.date.toISOString().slice(0, 10)}`} className="eyebrow hover:text-rosewood">{longDate(e.date)}</a>
               <div className="mt-2 space-y-1.5 text-sm">
+                {e.answer && <div className="rounded-lg bg-champagne/30 p-2"><p className="text-xs italic text-mocha">{e.prompt}</p><p className="mt-0.5">{e.answer}</p></div>}
                 {e.high && <p><span className="mr-2 font-label text-[11px] font-semibold uppercase tracking-wider text-eucalyptus">High</span>{e.high}</p>}
                 {e.low && <p><span className="mr-2 font-label text-[11px] font-semibold uppercase tracking-wider text-rosewood">Low</span>{e.low}</p>}
                 {e.note && <p className="serif text-lg italic leading-snug text-espresso">{e.note}</p>}

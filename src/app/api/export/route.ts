@@ -31,6 +31,7 @@ export async function GET() {
     moneyAccounts: await db.moneyAccount.findMany({ where, include: { balances: true } }),
     symptoms: await db.symptomLog.findMany({ where }),
     gifts: await db.gift.findMany({ where }),
+    brandGifts: await db.brandGift.findMany({ where }),
     outfits: await db.outfit.findMany({ where }),
     photos: await db.photo.findMany({ where, select: { id: true, kind: true, refDate: true, caption: true, createdAt: true } }),
   };

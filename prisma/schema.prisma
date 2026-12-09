@@ -47,6 +47,7 @@ model User {
   moneyAccounts MoneyAccount[]
   symptoms     SymptomLog[]
   gifts        Gift[]
+  brandGifts   BrandGift[]
   outfits      Outfit[]
   photos       Photo[]
 }
@@ -337,6 +338,8 @@ model JournalEntry {
   high      String?
   low       String?
   note      String?
+  prompt    String? // the day's prompt, saved with the answer so it never changes later
+  answer    String? // her answer to the daily prompt
   updatedAt DateTime @updatedAt
 
   @@unique([userId, date])
@@ -580,4 +583,46 @@ model Photo {
   createdAt DateTime @default(now())
 
   @@index([userId, kind, refDate])
+}
+
+enum GiftStage {
+  OFFERED
+  SELECTED
+  SHIPPED
+  DELIVERED
+}
+
+enum VideoStage {
+  NOT_STARTED
+  RECORDED
+  EDITED
+  POSTED
+}
+
+/// A PR package or gifted product, followed from offer to the last video.
+model BrandGift {
+  id            String     @id @default(cuid())
+  userId        String
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brand         String
+  clientId      String? // the brand in Clients, when it's there
+  stage         GiftStage  @default(OFFERED)
+  offeredDate   DateTime?
+  items         String? // what you chose or what's being shipped
+  itemsUnknown  Boolean    @default(false) // the brand hasn't said / surprise box
+  valueCents    Int?
+  carrier       String?
+  tracking      String?
+  shippedDate   DateTime?
+  deliveredDate DateTime?
+  unboxing      VideoStage @default(NOT_STARTED)
+  unboxingLink  String?
+  usingVideo    VideoStage @default(NOT_STARTED)
+  usingLink     String?
+  postBy        DateTime?
+  link          String?
+  notes         String?
+  createdAt     DateTime   @default(now())
+
+  @@index([userId])
 }

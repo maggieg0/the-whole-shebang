@@ -46,7 +46,7 @@ function GiftFields({ g, clients }: { g?: BrandGift; clients: ClientOpt[] }) {
         </Field>
         <Field label="Tracking number" className="sm:col-span-2"><input className="input" name="tracking" defaultValue={g?.tracking ?? ""} /></Field>
         <Field label="Carrier" className="sm:col-span-1">
-          <select className="input" name="carrier" defaultValue={g?.carrier ?? ""}><option value="">Auto</option>{CARRIERS.map((c) => <option key={c}>{c}</option>)}</select>
+          <select className="input" name="carrier" defaultValue={g?.carrier ?? ""}><option value="">Auto</option>{[...CARRIERS, ...(g?.carrier && !CARRIERS.includes(g.carrier) ? [g.carrier] : [])].map((c) => <option key={c}>{c}</option>)}</select>
         </Field>
         <Field label="Shipped" className="sm:col-span-1"><input className="input" type="date" name="shippedDate" defaultValue={dateInput(g?.shippedDate)} /></Field>
         <Field label="Delivered" className="sm:col-span-1"><input className="input" type="date" name="deliveredDate" defaultValue={dateInput(g?.deliveredDate)} /></Field>
@@ -181,7 +181,7 @@ export default async function BrandGiftsPage({ searchParams }: { searchParams: P
       </AddPanel>
       <AddPanel label="Paste a list of gifts">
         <form action={importBrandGifts} className="space-y-3">
-          <p className="text-sm text-mocha">One gift per line: brand, then what's coming, then the tracking number if you have it. Copying rows straight out of a spreadsheet or Notes works too. Write &quot;unknown&quot; when you don't know the items yet.</p>
+          <p className="text-sm text-mocha">One gift per line: brand, then what's coming, then the tracking number if you have it. Copying rows straight out of a spreadsheet or Notes works too. Write &quot;unknown&quot; when you don't know the items yet. A list that starts with a header row (Brand | Items | Status | Carrier | Tracking | Notes) is read column by column, and each row's status is used.</p>
           <textarea className="input font-mono text-xs" name="rows" rows={6} placeholder={"Brand, items, tracking\nSkims, Soft lounge dress in sage, 1Z999AA10123456784\nTatcha, unknown\nAbercrombie, Linen set, 12/2"} required />
           <Field label="They're all…" className="max-w-xs">
             <select className="input" name="stage" defaultValue="">

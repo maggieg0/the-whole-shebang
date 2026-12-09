@@ -13,7 +13,7 @@ const CLOSET = ["Clothes", "Tops", "Bottoms", "Dresses", "Outerwear", "Activewea
 export default async function ClosetPage() {
   const user = await requireUser();
   const [pieces, outfits] = await Promise.all([
-    db.inventoryItem.findMany({ where: { userId: user.id, category: { in: CLOSET, mode: "insensitive" } }, orderBy: [{ category: "asc" }, { name: "asc" }] }),
+    db.inventoryItem.findMany({ where: { userId: user.id, goneAt: null, category: { in: CLOSET, mode: "insensitive" } }, orderBy: [{ category: "asc" }, { name: "asc" }] }),
     db.outfit.findMany({ where: { userId: user.id }, orderBy: [{ date: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }] }),
   ]);
   const byId = new Map(pieces.map((p) => [p.id, p]));

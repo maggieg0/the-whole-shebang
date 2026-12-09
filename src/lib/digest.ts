@@ -39,13 +39,14 @@ export async function morningText(userId: string) {
 export async function sundayDigestText(userId: string) {
   const t = today();
   const end = addDays(t, 7);
-  const [events, bills, tasks, contacts, renewals, giftPosts] = await Promise.all([
+  const [events, bills, tasks, contacts, renewals, giftPosts, errands] = await Promise.all([
     eventsBetween(userId, addDays(t, 1), end),
     db.bill.findMany({ where: { userId, active: true, dueDate: { gte: t, lt: end } }, orderBy: { dueDate: "asc" } }),
     db.task.count({ where: { userId, done: false, repeat: "NONE", dueDate: { gte: t, lt: end } } }),
     db.contact.findMany({ where: { userId, birthday: { not: null } }, select: { name: true, birthday: true } }),
     db.listItem.findMany({ where: { userId, done: false, list: { in: ["returns", "renewals", "packages"] }, date: { gte: t, lt: end } }, orderBy: { date: "asc" } }),
     db.brandGift.findMany({ where: { userId, postBy: { gte: t, lt: end }, OR: [{ unboxing: { not: "POSTED" } }, { usingVideo: { not: "POSTED" } }] }, orderBy: { postBy: "asc" } }),
+    db.errand.findMany({ where: { userId, done: false, OR: [{ dueDate: null }, { dueDate: { lt: end } }] }, select: { place: true } }),
   ]);
   const lines = ["Your week ahead"];
   for (let i = 1; i <= 6; i++) {
@@ -58,6 +59,10 @@ export async function sundayDigestText(userId: string) {
   if (bdays.length) lines.push(`Birthdays: ${bdays.map((c) => `${c.name} ${shortDate(nextBirthday(c.birthday!))}`).join(", ")}`);
   if (renewals.length) lines.push(`Deadlines: ${renewals.map((r) => `${r.title} ${shortDate(r.date)}`).join(", ")}`);
   if (giftPosts.length) lines.push(`Gifted posts due: ${giftPosts.map((g) => `${g.brand} ${shortDate(g.postBy)}`).join(", ")}`);
+  if (errands.length) {
+    const stops = [...new Set(errands.map((e) => e.place).filter(Boolean))];
+    lines.push(`Errands: ${errands.length}${stops.length ? ` across ${stops.slice(0, 4).join(", ")}${stops.length > 4 ? "…" : ""}` : ""}`);
+  }
   if (tasks) lines.push(`${tasks} to-do${tasks > 1 ? "s" : ""} due this week`);
   lines.push("", "Time for your weekly review & reset when you're ready.");
   return lines.join("\n");

@@ -19,7 +19,7 @@ const LIST_ALERT: Record<string, { kind: Alert["kind"]; past: string; soon: stri
 
 export type Alert = {
   id: string;
-  kind: "Task" | "Bill" | "Spending" | "Car" | "Birthday" | "Money in" | "Content" | "Pending" | "Kitchen" | "Review" | "Return" | "Package" | "Renewal" | "Gifting" | "Inbox" | "Reminder" | "Price drop" | "Lease" | "Insurance";
+  kind: "Task" | "Bill" | "Spending" | "Car" | "Birthday" | "Money in" | "Content" | "Pending" | "Kitchen" | "Review" | "Return" | "Package" | "Renewal" | "Gifting" | "Inbox" | "Reminder" | "Price drop" | "Lease" | "Insurance" | "Errand";
   level: "urgent" | "soon" | "info";
   title: string;
   detail: string;
@@ -96,12 +96,17 @@ export async function getAlerts(userId: string): Promise<Alert[]> {
   if (!weekly) out.push({ id: "review", kind: "Review", level: "info", title: "It's Sunday: time for your weekly review & reset", detail: "Look back at last week, clear the inbox and set up the week ahead", href: "/review" });
   if (!monthly) out.push({ id: "review-m", kind: "Review", level: "info", title: `New month: time for your ${CADENCES[monthCadence].label.toLowerCase()} review & reset`, detail: "Money check-in, subscriptions, inbox and a fresh plan", href: `/review?c=${monthCadence}` });
   if (inbox >= 10) out.push({ id: "inbox", kind: "Inbox", level: "info", title: `${inbox} things waiting in your Quick Add Inbox`, detail: "Sort them into to-dos, notes or lists", href: "/inbox" });
-  const [drops, lease, policies, gifts] = await Promise.all([
+  const [drops, lease, policies, gifts, errands] = await Promise.all([
     db.listItem.findMany({ where: { userId, list: "wishlist", done: false, priceCents: { not: null }, targetCents: { not: null } } }),
     getCard(userId, "lease"),
     db.insurancePolicy.findMany({ where: { userId, active: true, endDate: { gte: t, lte: addDays(t, 30) } } }),
     db.brandGift.findMany({ where: { userId, OR: [{ unboxing: { not: "POSTED" } }, { usingVideo: { not: "POSTED" } }], AND: [{ OR: [{ postBy: { lte: addDays(t, 3) } }, { stage: "SHIPPED", shippedDate: { lte: addDays(t, -10) } }] }] } }),
+    db.errand.findMany({ where: { userId, done: false, dueDate: { lte: addDays(t, 1) } }, orderBy: { dueDate: "asc" } }),
   ]);
+  for (const e of errands) {
+    const past = e.dueDate! < t;
+    out.push({ id: `errand-${e.id}`, kind: "Errand", level: past ? "urgent" : "soon", title: `${past ? "Errand overdue" : e.dueDate!.getTime() === t.getTime() ? "Errand today" : "Errand tomorrow"}: ${e.title}`, detail: `${e.place ?? "Errand"}${past ? ` · was due ${shortDate(e.dueDate)}` : ""}`, href: e.saleId ? "/errands?f=sale" : "/errands", date: e.dueDate });
+  }
   for (const d of drops.filter((x) => x.priceCents! <= x.targetCents!)) out.push({ id: `drop-${d.id}`, kind: "Price drop", level: "soon", title: `Price drop: ${d.title}`, detail: `${money(d.priceCents)} (you wanted ${money(d.targetCents)})`, href: "/lists/wishlist" });
   const leaseEnd = parseDate(lease.endDate ?? null);
   if (leaseEnd && leaseEnd >= t && leaseEnd <= addDays(t, 60)) out.push({ id: "lease-end", kind: "Lease", level: leaseEnd <= addDays(t, 30) ? "soon" : "info", title: `Lease ends ${shortDate(leaseEnd)}`, detail: "Renew or plan the move. Your apartment search list is ready.", href: "/lease", date: leaseEnd });

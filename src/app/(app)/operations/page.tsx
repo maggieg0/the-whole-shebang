@@ -43,6 +43,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
       <PageHeader title="Operations" subtitle="The routines that run your life, from daily to yearly, across every area">
         <div className="flex gap-2">
           <Link href="/routines" className="btn-soft">Morning, night & weekly routines</Link>
+          <Link href="/errands" className="btn-soft">Errands</Link>
           <Link href="/review" className="btn-ghost">Review & Reset</Link>
         </div>
       </PageHeader>

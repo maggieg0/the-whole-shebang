@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { InventoryItem, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { centsToInput, dateInput, money } from "@/lib/format";
+import { centsToInput, dateInput, money, shortDate } from "@/lib/format";
 import { AddPanel, Empty, Field, PageHeader } from "@/components/ui";
 import { addItem, deleteItem, updateItem } from "./actions";
 import { addListItem } from "../lists/actions";
@@ -44,22 +44,23 @@ function ItemFields({ item, loc }: { item?: InventoryItem; loc?: string }) {
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ q?: string; loc?: string; room?: string; view?: string }> }) {
   const user = await requireUser();
   const { q = "", loc = "", room = "", view = "" } = await searchParams;
-  const where: Prisma.InventoryItemWhereInput = { userId: user.id };
+  const where: Prisma.InventoryItemWhereInput = { userId: user.id, goneAt: view === "gone" ? { not: null } : null };
   if (loc) where.location = loc;
   else if (room) where.location = { startsWith: room };
   if (q) {
     where.OR = ["name", "location", "category", "notes"].map((f) => ({ [f]: { contains: q, mode: "insensitive" } }));
   }
-  const [items, locations, categories, totals] = await Promise.all([
+  const [items, locations, categories, totals, goneCount] = await Promise.all([
     db.inventoryItem.findMany({ where, orderBy: [{ location: "asc" }, { name: "asc" }] }),
-    db.inventoryItem.groupBy({ by: ["location"], where: { userId: user.id }, _count: true, orderBy: { location: "asc" } }),
+    db.inventoryItem.groupBy({ by: ["location"], where: { userId: user.id, goneAt: null }, _count: true, orderBy: { location: "asc" } }),
     db.inventoryItem.findMany({ where: { userId: user.id, category: { not: null } }, distinct: ["category"], select: { category: true } }),
-    db.inventoryItem.findMany({ where: { userId: user.id }, select: { quantity: true, valueCents: true } }),
+    db.inventoryItem.findMany({ where: { userId: user.id, goneAt: null }, select: { quantity: true, valueCents: true } }),
+    db.inventoryItem.count({ where: { userId: user.id, goneAt: { not: null } } }),
   ]);
   const roomList = await db.listItem.findMany({ where: { userId: user.id, list: "rooms" }, orderBy: { createdAt: "asc" } });
   const lending = await db.listItem.findMany({ where: { userId: user.id, list: "lending", done: false, refId: { not: null }, category: "Lent to" } });
   const lent = new Map(lending.map((l) => [l.refId!, l.extra ?? "someone"]));
-  const showMap = !q && !loc && !room && view !== "list";
+  const showMap = !q && !loc && !room && view !== "list" && view !== "gone";
   // Build the map: room → spot → count. "Kitchen › top cabinet" is room Kitchen, spot top cabinet.
   const rooms = new Map<string, { id?: string; spots: Map<string, number>; count: number }>();
   for (const r of roomList) rooms.set(r.title, { id: r.id, spots: new Map((r.notes ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => [x, 0])), count: 0 });
@@ -81,6 +82,9 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         title="Inventory"
         subtitle={`${totals.length} things in ${locations.length} places${totalValue ? ` · about ${money(totalValue)} total` : ""}`}
       />
+      {(goneCount > 0 || view === "gone") && (
+        <div className="mb-4 text-sm">{view === "gone" ? <Link className="link" href="/inventory">Back to everything you have</Link> : <Link className="link" href="/inventory?view=gone">{goneCount} sold or gone</Link>}</div>
+      )}
       <datalist id="locations">{locations.map((l) => <option key={l.location} value={l.location} />)}</datalist>
       <datalist id="categories">{categories.map((c) => <option key={c.category} value={c.category!} />)}</datalist>
 
@@ -157,7 +161,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                       <summary className="flex cursor-pointer list-none items-center gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="text-sm">{i.name}{i.quantity > 1 && <span className="text-mocha"> × {i.quantity}</span>}{lent.get(i.id) && <Link href="/lists/lending" className="pill ml-2 bg-blush text-burgundy">Lent to {lent.get(i.id)}</Link>}</div>
-                          <div className="truncate text-xs text-mocha">{[i.category, i.notes].filter(Boolean).join(" · ")}</div>
+                          <div className="truncate text-xs text-mocha">{[i.goneAt && `Gone ${shortDate(i.goneAt)}${i.goneNote ? `: ${i.goneNote}` : ""}`, i.category, i.notes].filter(Boolean).join(" · ")}</div>
                         </div>
                         {i.valueCents != null && <div className="text-xs text-mocha">{money(i.valueCents * i.quantity)}</div>}
                       </summary>

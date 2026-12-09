@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { addDays, optStr, str, today } from "@/lib/format";
 
-const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL"];
+const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL", "PET"];
 
 /** Adds a routine: every day, or one weekly routine for each weekday picked (0 = Sunday). */
 export async function addRoutine(form: FormData) {

@@ -230,6 +230,32 @@ export const AREAS: Area[] = [
       { title: "Watch & Read", modules: [list("books"), list("movies"), list("shows")] },
     ],
   },
+  {
+    slug: "maisy",
+    title: "Maisy",
+    tagline: "Her care, appointments and everything Maisy",
+    icon: "paw",
+    tone: "oat",
+    taskArea: "PET",
+    groups: [
+      { title: "Care", modules: [
+        { title: "Maisy To-dos", blurb: "Grooming, vet visits and reminders, on My Day and in alerts", href: "/tasks/maisy" },
+        list("maisy-vet"),
+        list("maisy-meds"),
+        list("maisy-grooming"),
+      ] },
+      { title: "Her things", modules: [
+        list("maisy-supplies"),
+        track("maisy-weight"),
+        { title: "Pet Insurance", blurb: "Her plan and what it covers", href: "/insurance" },
+      ] },
+      { title: "About her", modules: [
+        { title: "Maisy's Profile", blurb: "Breed, birthday, microchip, weight, food and quirks", href: "/maisy" },
+        list("maisy-contacts"),
+        list("maisy-memories"),
+      ] },
+    ],
+  },
 ];
 
 export const areaBySlug = (slug: string) => AREAS.find((a) => a.slug === slug);

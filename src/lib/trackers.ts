@@ -15,6 +15,7 @@ export type TrackerConfig = {
 };
 
 export const TRACKERS: TrackerConfig[] = [
+  { key: "maisy-weight", title: "Maisy's Weight", area: "maisy", blurb: "Her weigh-ins at home and at the vet", unit: "lb", step: "0.1" },
   { key: "weight", title: "Weight", area: "health", blurb: "Weigh-ins over time", unit: "lb", step: "0.1" },
   { key: "steps", title: "Steps", area: "health", blurb: "Daily step count", unit: "steps", daily: true, goal: 8000 },
   { key: "water", title: "Hydration", area: "health", blurb: "Ounces of water a day", unit: "oz", daily: true, goal: 80 },

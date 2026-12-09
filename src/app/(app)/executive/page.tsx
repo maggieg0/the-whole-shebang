@@ -11,7 +11,7 @@ import { addDays, money, monthLabel, shortDate, startOfMonth, today, TZ } from "
 import { AREAS } from "@/lib/registry";
 import { Dot, ProgressBar } from "@/components/ui";
 import { TaskRow } from "@/components/TaskRow";
-import { addTask } from "../tasks/actions";
+import { QuickAddTask } from "@/components/QuickAddTask";
 
 export const metadata = { title: "Executive Dashboard" };
 
@@ -106,12 +106,7 @@ export default async function Executive() {
 
         <Box title="Today's focus" href="/my-day" className="md:col-span-6 xl:col-span-5 xl:row-span-2">
           {focus.length === 0 ? <p className="text-sm text-mocha">Nothing due. {routinesToday ? `${routinesToday} routines on My Day.` : ""}</p> : <ul className="-mx-4 divide-y divide-line">{focus.map((x) => <TaskRow key={x.id} task={x} showArea />)}</ul>}
-          <form action={addTask} className="mt-3 flex gap-2 border-t border-line pt-3">
-            <input type="hidden" name="dueDate" value={dayKey(t)} />
-            <input className="input" name="title" required placeholder="Quick add for today…" />
-            <select className="input w-28 shrink-0 sm:w-36" name="area" defaultValue="PERSONAL">{AREAS.map((a) => <option key={a.slug} value={a.taskArea}>{a.title}</option>)}</select>
-            <button className="btn">Add</button>
-          </form>
+          <QuickAddTask defaultDate={dayKey(t)} placeholder="Quick add…" className="mt-3 border-t border-line pt-3" />
         </Box>
 
         <Box title="This week" href="/calendar" className="md:col-span-6 xl:col-span-3 xl:row-span-2">

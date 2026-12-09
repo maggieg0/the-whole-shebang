@@ -1,4 +1,5 @@
 import { ErrandRow } from "@/components/ErrandRow";
+import { QuickAddTask } from "@/components/QuickAddTask";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -7,9 +8,7 @@ import { addDays, longDate, shortDate, today } from "@/lib/format";
 import { fmtMetric, trackerByKey } from "@/lib/trackers";
 import { Card, ProgressBar } from "@/components/ui";
 import { TaskRow } from "@/components/TaskRow";
-import { addTask } from "../tasks/actions";
 import { logMetric } from "../track/actions";
-import { AREAS } from "@/lib/registry";
 import { findCity, getWeather, PLACE_SELECT, weatherPlace } from "@/lib/weather";
 import { travelCityFor } from "@/lib/connect/travel";
 import { Icon } from "@/components/Icon";
@@ -95,12 +94,7 @@ export default async function MyDay() {
           </Card>
           <Card title="To-dos">
             {todos.length === 0 ? <p className="text-sm text-mocha">Nothing due today.</p> : <ul className="-mx-4 divide-y divide-line">{todos.map((x) => <TaskRow key={x.id} task={x} showArea />)}</ul>}
-            <form action={addTask} className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
-              <input type="hidden" name="dueDate" value={dayKey(t)} />
-              <input className="input min-w-48 flex-1" name="title" required placeholder="Add something for today…" />
-              <select className="input w-44" name="area" defaultValue="PERSONAL">{AREAS.map((a) => <option key={a.slug} value={a.taskArea}>{a.title}</option>)}</select>
-              <button className="btn">Add</button>
-            </form>
+            <QuickAddTask defaultDate={dayKey(t)} placeholder="Add something…" className="mt-3 border-t border-line pt-3" />
           </Card>
           {upcoming.length > 0 && (
             <Card title="Next few days">

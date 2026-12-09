@@ -33,7 +33,9 @@ export function Card({ title, href, children, action, className = "" }: { title:
   );
 }
 
-export function Field({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
+export function Field({ label, children, className = "", group }: { label: string; children: React.ReactNode; className?: string; group?: boolean }) {
+  // group: several controls inside (like Today / Tomorrow / date), so a <label> would hijack clicks.
+  if (group) return <div role="group" aria-label={label} className={`block ${className}`}><span className="label">{label}</span>{children}</div>;
   return (
     <label className={`block ${className}`}>
       <span className="label">{label}</span>

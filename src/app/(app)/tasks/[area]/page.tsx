@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { areaBySlug } from "@/lib/registry";
 import { AddPanel, Empty, PageHeader } from "@/components/ui";
 import { TaskFields } from "@/components/TaskFields";
+import { QuickAddTask } from "@/components/QuickAddTask";
 import { TaskRow } from "@/components/TaskRow";
 import { addTask, clearDone } from "../actions";
 
@@ -38,7 +39,8 @@ export default async function TasksPage({ params }: { params: Promise<{ area: st
   return (
     <>
       <PageHeader eyebrow={area.title} title="To-dos" subtitle={`${open.length} open`} />
-      <AddPanel label="Add a to-do" open={open.length === 0}>
+      <QuickAddTask area={area.taskArea} placeholder={PLACEHOLDER[slug]} className="card mb-3 p-3" />
+      <AddPanel label="More options: priority, repeats, notes">
         <form action={addTask} className="space-y-3">
           <input type="hidden" name="area" value={area.taskArea} />
           <TaskFields placeholder={PLACEHOLDER[slug]} />

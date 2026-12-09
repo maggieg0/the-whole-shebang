@@ -8,6 +8,7 @@ import { PLACES, SALE_TAG } from "@/lib/errands";
 import { AddPanel, Empty, Field, Kpi, PageHeader } from "@/components/ui";
 import { addErrand, deleteErrand, finishPlace, updateErrand } from "./actions";
 import { ErrandRow } from "@/components/ErrandRow";
+import { QuickDate } from "@/components/QuickDate";
 
 export const metadata = { title: "Errands" };
 
@@ -19,8 +20,8 @@ function ErrandFields({ e, area }: { e?: Errand; area?: string }) {
       <Field label="Area" className="sm:col-span-2">
         <select className="input" name="area" defaultValue={e?.area ?? area ?? "PERSONAL"}>{AREAS.map((a) => <option key={a.slug} value={a.taskArea}>{a.title}</option>)}</select>
       </Field>
-      <Field label="By when (optional)" className="sm:col-span-2"><input className="input" type="date" name="dueDate" defaultValue={dateInput(e?.dueDate)} /></Field>
-      <Field label="Notes" className="sm:col-span-2"><input className="input" name="notes" defaultValue={e?.notes ?? ""} placeholder="Ticket #, hours, what to bring" /></Field>
+      <Field label="By when (optional)" group className="sm:col-span-4"><QuickDate defaultValue={dateInput(e?.dueDate)} /></Field>
+      <Field label="Notes" className="sm:col-span-6"><input className="input" name="notes" defaultValue={e?.notes ?? ""} placeholder="Ticket #, hours, what to bring" /></Field>
     </div>
   );
 }
@@ -53,7 +54,14 @@ export default async function ErrandsPage({ searchParams }: { searchParams: Prom
         <Kpi label="Sales to ship" value={String(sales)} sub={sales ? "from your resale tracker" : undefined} />
       </div>
       <datalist id="places">{PLACES.map((p) => <option key={p} value={p} />)}</datalist>
-      <AddPanel label="Add an errand" open={open.length === 0 && done.length === 0}>
+      <form action={addErrand} className="card mb-3 flex flex-wrap items-center gap-2 p-3">
+        <input className="input min-w-48 flex-[2]" name="title" required placeholder="Add an errand: drop off the black dress…" aria-label="New errand" />
+        <input className="input min-w-36 flex-1" name="place" list="places" placeholder="Where" aria-label="Where" />
+        <input type="hidden" name="area" value={a ?? "PERSONAL"} />
+        <QuickDate compact label="By when" />
+        <button className="btn">Add</button>
+      </form>
+      <AddPanel label="More options: area and notes">
         <form action={addErrand} className="space-y-3"><ErrandFields area={a} /><button className="btn">Add</button></form>
       </AddPanel>
       <div className="mb-5 flex flex-wrap gap-2">

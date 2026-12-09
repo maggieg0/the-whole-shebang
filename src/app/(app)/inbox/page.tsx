@@ -1,3 +1,4 @@
+import { QuickDate } from "@/components/QuickDate";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { AREAS } from "@/lib/registry";
@@ -32,10 +33,11 @@ export default async function InboxPage() {
                   <select name="dest" className="input w-auto min-w-56" defaultValue="" required aria-label="Where it goes">
                     <option value="" disabled>Move to…</option>
                     <optgroup label="To-do">{AREAS.map((a) => <option key={a.slug} value={`task:${a.taskArea}`}>To-do · {a.title}</option>)}</optgroup>
+                    <option value="errand">Errand</option>
                     <option value="note">Note</option>
                     <optgroup label="List">{LISTS.filter((l) => l.key !== "rooms").map((l) => <option key={l.key} value={`list:${l.key}`}>{l.title} · {areaTitle(l.area)}</option>)}</optgroup>
                   </select>
-                  <input className="input w-40" type="date" name="dueDate" aria-label="Due date (to-dos)" title="Due date, for to-dos" />
+                  <QuickDate compact label="Due date, for to-dos and errands" />
                   <button className="btn-soft">Move</button>
                   <button name="dest" value="delete" formNoValidate className="btn-ghost ml-auto text-xs text-taupe">Delete</button>
                   <span className="w-full text-[11px] text-taupe">Added {i.createdAt.toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}</span>

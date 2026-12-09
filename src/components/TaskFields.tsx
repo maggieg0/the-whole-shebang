@@ -1,5 +1,6 @@
 import { REPEAT_LABEL, type RepeatKind } from "@/lib/format";
 import { Field } from "./ui";
+import { QuickDate } from "./QuickDate";
 import { AREAS } from "@/lib/registry";
 
 export function TaskFields({
@@ -23,17 +24,17 @@ export function TaskFields({
           </select>
         </Field>
       )}
-      <Field label="Due" className="sm:col-span-2">
-        <input className="input" type="date" name="dueDate" defaultValue={defaults?.dueDate} />
+      <Field label="Due" group className="sm:col-span-6 lg:col-span-3">
+        <QuickDate defaultValue={defaults?.dueDate} />
       </Field>
-      <Field label="Priority" className="sm:col-span-2">
+      <Field label="Priority" className="sm:col-span-3 lg:col-span-1">
         <select className="input" name="priority" defaultValue={defaults?.priority ?? 2}>
           <option value={1}>High</option>
           <option value={2}>Normal</option>
           <option value={3}>Low</option>
         </select>
       </Field>
-      <Field label="Repeats" className="sm:col-span-2">
+      <Field label="Repeats" className="sm:col-span-3 lg:col-span-2">
         <select className="input" name="repeat" defaultValue={defaults?.repeat ?? "NONE"}>
           {Object.entries(REPEAT_LABEL).map(([v, l]) => (
             <option key={v} value={v}>{l}</option>

@@ -56,7 +56,7 @@ export function trackingUrl(carrier: string | null, tracking: string | null): st
 }
 
 /** Parse pasted rows (from a spreadsheet, a note or an email list) into gifts. */
-export type PastedGift = { brand: string; items: string | null; itemsUnknown: boolean; tracking: string | null; date: string | null; carrier?: string | null; stage?: GiftStage | null; notes?: string | null };
+export type PastedGift = { brand: string; items: string | null; itemsUnknown: boolean; tracking: string | null; date: string | null; carrier?: string | null; stage?: GiftStage | null; notes?: string | null; valueCents?: number | null };
 
 const UNKNOWN = /^(unknown|\?|tbd|surprise)$/i;
 
@@ -71,13 +71,20 @@ export function stageFromText(s: string | null | undefined): GiftStage | null {
   return null;
 }
 
+/** "$49.99", "~$51", "120" -> cents. */
+function moneyCell(v: string | null): number | null {
+  if (!v) return null;
+  const n = Number(v.replace(/[~$,\s]|approx\.?|usd/gi, ""));
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+}
+
 /** A list with a header row (Brand | Items | Status | Carrier | Tracking | Notes, any order, tabs or "|"). */
 function parseWithHeader(lines: string[]): PastedGift[] | null {
   const sep = lines[0].includes("\t") ? "\t" : lines[0].includes("|") ? "|" : null;
   if (!sep) return null;
   const head = lines[0].split(sep).map((c) => c.trim().toLowerCase());
   const col = (...names: string[]) => head.findIndex((h) => names.some((n) => h.startsWith(n)));
-  const c = { brand: col("brand"), items: col("item", "product"), status: col("status", "stage"), carrier: col("carrier", "shipping by", "shipped by"), tracking: col("tracking"), date: col("date"), notes: col("note", "commission") };
+  const c = { brand: col("brand"), items: col("item", "product"), status: col("status", "stage"), carrier: col("carrier", "shipping by", "shipped by"), tracking: col("tracking"), date: col("date"), notes: col("note", "commission"), value: col("value", "price", "worth", "retail") };
   if (c.brand < 0 || (c.items < 0 && c.tracking < 0 && c.status < 0)) return null;
   const out: PastedGift[] = [];
   for (const line of lines.slice(1)) {
@@ -89,7 +96,7 @@ function parseWithHeader(lines: string[]): PastedGift[] | null {
     const tracking = get(c.tracking)?.replace(/^#/, "").replace(/\s/g, "") || null;
     out.push({
       brand, items: items && UNKNOWN.test(items) ? null : items, itemsUnknown: !items || UNKNOWN.test(items),
-      tracking, date: get(c.date), carrier: get(c.carrier) ?? (tracking ? guessCarrier(tracking) : null), stage: stageFromText(get(c.status)), notes: get(c.notes),
+      tracking, date: get(c.date), carrier: get(c.carrier) ?? (tracking ? guessCarrier(tracking) : null), stage: stageFromText(get(c.status)), notes: get(c.notes), valueCents: moneyCell(get(c.value)),
     });
   }
   return out;

@@ -46,8 +46,8 @@ export function TaskRow({ task, showArea }: { task: Task; showArea?: boolean }) 
             </span>
             <FileChips owners={[{ kind: "task", id: task.id }]} />
           </summary>
-          {subs && <div className="mt-3 rounded-xl bg-linen p-3"><Subtasks taskId={task.id} /></div>}
-          <form action={updateTask} className="mt-3 space-y-3 rounded-xl bg-linen p-3">
+          {subs && <div className="mt-3 rounded-xl bg-linen p-3"><Subtasks taskId={task.id} formId={`task-${task.id}`} /></div>}
+          <form id={`task-${task.id}`} action={updateTask} className="mt-3 space-y-3 rounded-xl bg-linen p-3">
             <input type="hidden" name="id" value={task.id} />
             <TaskFields defaults={{ title: task.title, notes: task.notes ?? "", dueDate: dateInput(task.dueDate), priority: task.priority, repeat: task.repeat, timeOfDay: task.timeOfDay, assignedBy: task.assignedBy }} assigned={task.area === "WORK" || !!task.assignedBy} />
             <div className="flex justify-between">

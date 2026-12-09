@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import type { Repeat, TaskArea } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { hasSubtasks } from "@/lib/subtasks";
 import { alignToRule, nextOccurrence, optStr, parseDate, str, today } from "@/lib/format";
 
 const AREAS: TaskArea[] = ["WORK", "CONSUMER", "HOME", "FINANCE", "HEALTH", "PERSONAL", "PET"];
@@ -47,8 +48,24 @@ export async function updateTask(form: FormData) {
   const data = fields(form);
   if (!data.title) return;
   if (data.dueDate) data.dueDate = alignToRule(data.dueDate, data.repeat);
-  await db.task.updateMany({ where: { id: str(form.get("id")), userId: user.id }, data });
+  const id = str(form.get("id"));
+  await db.task.updateMany({ where: { id, userId: user.id }, data });
+  await saveSubtasks(user.id, id, form);
   refresh();
+}
+
+/** New and renamed steps typed into an open to-do are saved with it. */
+async function saveSubtasks(userId: string, taskId: string, form: FormData) {
+  const task = await db.task.findFirst({ where: { id: taskId, userId }, include: { subtasks: true } });
+  if (!task || !hasSubtasks(task.area)) return;
+  for (const s of task.subtasks) {
+    const v = form.get(`sub_${s.id}`);
+    const title = v == null ? "" : String(v).trim().slice(0, 300);
+    if (title && title !== s.title) await db.subtask.update({ where: { id: s.id }, data: { title } });
+  }
+  const titles = String(form.get("newSubtask") ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 50);
+  let sort = Math.max(0, ...task.subtasks.map((s) => s.sort)) + 1;
+  if (titles.length) await db.subtask.createMany({ data: titles.map((title) => ({ taskId, title: title.slice(0, 300), sort: sort++ })) });
 }
 
 export async function toggleTask(form: FormData) {

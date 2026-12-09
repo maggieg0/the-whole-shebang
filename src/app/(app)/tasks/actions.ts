@@ -62,8 +62,13 @@ export async function toggleTask(form: FormData) {
     const base = task.dueDate ?? today();
     let next = nextOccurrence(base, task.repeat)!;
     while (next < today()) next = nextOccurrence(next, task.repeat)!;
+    // The steps come along, unchecked, so a repeating to-do keeps its checklist.
+    const steps = await db.subtask.findMany({ where: { taskId: task.id }, orderBy: { sort: "asc" } });
     await db.task.create({
-      data: { userId: user.id, area: task.area, title: task.title, notes: task.notes, priority: task.priority, repeat: task.repeat, timeOfDay: task.timeOfDay, dueDate: next },
+      data: {
+        userId: user.id, area: task.area, title: task.title, notes: task.notes, priority: task.priority, repeat: task.repeat, timeOfDay: task.timeOfDay, assignedBy: task.assignedBy, dueDate: next,
+        ...(steps.length ? { subtasks: { create: steps.map((x) => ({ title: x.title, sort: x.sort })) } } : {}),
+      },
     });
   }
   refresh();

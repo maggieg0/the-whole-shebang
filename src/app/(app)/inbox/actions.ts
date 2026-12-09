@@ -1,4 +1,5 @@
 "use server";
+import { syncReturnErrand } from "@/lib/errands";
 import { revalidatePath } from "next/cache";
 import type { TaskArea } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -33,7 +34,7 @@ export async function sortInbox(form: FormData) {
     const [first, ...rest] = text.split("\n");
     await db.note.create({ data: { userId: user.id, title: first.slice(0, 120), body: rest.join("\n").trim() || (first.length > 120 ? first : null) } });
   } else if (kind === "list" && listByKey(key)) {
-    await db.listItem.create({ data: { userId: user.id, list: key, title: text } });
+    await syncReturnErrand(await db.listItem.create({ data: { userId: user.id, list: key, title: text, category: key === "returns" ? "Return" : null, date: key === "returns" ? parseDate(form.get("dueDate")) : null } }));
   } else if (kind !== "delete") {
     return;
   }

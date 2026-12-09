@@ -7,9 +7,11 @@ export function TaskFields({
   defaults,
   placeholder,
   areaPicker,
+  assigned,
 }: {
-  defaults?: { title: string; notes: string; dueDate: string; priority: number; repeat: RepeatKind; timeOfDay?: string | null };
+  defaults?: { title: string; notes: string; dueDate: string; priority: number; repeat: RepeatKind; timeOfDay?: string | null; assignedBy?: string | null };
   areaPicker?: boolean;
+  assigned?: boolean;
   placeholder?: string;
 }) {
   return (
@@ -49,7 +51,13 @@ export function TaskFields({
           <option value="EVENING">Evening / night</option>
         </select>
       </Field>
-      <Field label="Notes" className="sm:col-span-4">
+      {assigned && (
+        <Field label="Assigned by" className="sm:col-span-2">
+          <input className="input" name="assignedBy" list="assigners" defaultValue={defaults?.assignedBy ?? ""} placeholder="Wendell" />
+          <datalist id="assigners"><option value="Wendell" /></datalist>
+        </Field>
+      )}
+      <Field label="Notes" className={assigned ? "sm:col-span-2" : "sm:col-span-4"}>
         <textarea className="input" name="notes" rows={2} defaultValue={defaults?.notes} />
       </Field>
     </div>

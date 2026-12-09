@@ -93,13 +93,16 @@ export async function advanceSale(form: FormData) {
   const prev = await db.sale.findFirst({ where: { id: str(form.get("id")), userId: user.id } });
   if (!prev) return;
   const status = STATUSES[Math.min(STATUSES.indexOf(prev.status) + 1, 3)];
-  const soldPriceCents = parseMoney(form.get("soldPrice")) ?? prev.soldPriceCents ?? (status === "SOLD" ? prev.listPriceCents : null);
+  const typed = parseMoney(form.get("soldPrice"));
+  if (status === "SOLD" && typed == null) return; // always ask what it actually sold for
+  const soldPriceCents = typed ?? prev.soldPriceCents;
   const sale = await db.sale.update({ where: { id: prev.id }, data: { status, soldPriceCents, ...stamp(status, prev, {}) } });
   await after(sale);
 }
 
 export async function deleteSale(form: FormData) {
   const user = await requireUser();
+  await db.attachment.deleteMany({ where: { userId: user.id, kind: "sale", ownerId: str(form.get("id")) } });
   const sale = await db.sale.findFirst({ where: { id: str(form.get("id")), userId: user.id } });
   if (!sale) return;
   await db.errand.deleteMany({ where: { saleId: sale.id, userId: user.id, done: false } });

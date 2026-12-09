@@ -101,7 +101,7 @@ export async function getAlerts(userId: string): Promise<Alert[]> {
     getCard(userId, "lease"),
     db.insurancePolicy.findMany({ where: { userId, active: true, endDate: { gte: t, lte: addDays(t, 30) } } }),
     db.brandGift.findMany({ where: { userId, OR: [{ unboxing: { not: "POSTED" } }, { usingVideo: { not: "POSTED" } }], AND: [{ OR: [{ postBy: { lte: addDays(t, 3) } }, { stage: "SHIPPED", shippedDate: { lte: addDays(t, -10) } }] }] } }),
-    db.errand.findMany({ where: { userId, done: false, dueDate: { lte: addDays(t, 1) } }, orderBy: { dueDate: "asc" } }),
+    db.errand.findMany({ where: { userId, done: false, returnId: null, dueDate: { lte: addDays(t, 1) } }, orderBy: { dueDate: "asc" } }),
   ]);
   for (const e of errands) {
     const past = e.dueDate! < t;

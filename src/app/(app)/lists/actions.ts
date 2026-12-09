@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { listByKey } from "@/lib/lists";
 import { optStr, parseDate, parseMoney, str, today } from "@/lib/format";
 import { fetchPrice } from "@/lib/price";
+import { syncReturnErrand } from "@/lib/errands";
 
 function fields(form: FormData) {
   const rating = Number(form.get("rating"));
@@ -31,7 +32,8 @@ export async function addListItem(form: FormData) {
     if (inv) data.title = inv.name;
   }
   if (!listByKey(list) || !data.title) return;
-  await db.listItem.create({ data: { ...data, list, userId: user.id } });
+  const created = await db.listItem.create({ data: { ...data, list, userId: user.id } });
+  await syncReturnErrand(created);
   revalidatePath("/", "layout");
 }
 
@@ -40,6 +42,8 @@ export async function updateListItem(form: FormData) {
   const data = fields(form);
   if (!data.title) return;
   await db.listItem.updateMany({ where: { id: str(form.get("id")), userId: user.id }, data });
+  const item = await db.listItem.findFirst({ where: { id: str(form.get("id")), userId: user.id } });
+  if (item) await syncReturnErrand(item);
   revalidatePath("/", "layout");
 }
 
@@ -47,12 +51,15 @@ export async function toggleListItem(form: FormData) {
   const user = await requireUser();
   const item = await db.listItem.findFirst({ where: { id: str(form.get("id")), userId: user.id } });
   if (!item) return;
-  await db.listItem.update({ where: { id: item.id }, data: { done: !item.done } });
+  await syncReturnErrand(await db.listItem.update({ where: { id: item.id }, data: { done: !item.done } }));
   revalidatePath("/", "layout");
 }
 
 export async function deleteListItem(form: FormData) {
   const user = await requireUser();
+  await db.attachment.deleteMany({ where: { userId: user.id, kind: "list", ownerId: str(form.get("id")) } });
+  await db.errand.deleteMany({ where: { returnId: str(form.get("id")), userId: user.id, done: false } });
+  await db.errand.updateMany({ where: { returnId: str(form.get("id")), userId: user.id }, data: { returnId: null } });
   await db.listItem.deleteMany({ where: { id: str(form.get("id")), userId: user.id } });
   revalidatePath("/", "layout");
 }

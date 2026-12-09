@@ -29,6 +29,8 @@ export type RawEvent = {
   end: Date;
   allDay: boolean;
   url?: string;
+  joinUrl?: string;
+  joinLabel?: string;
 };
 
 export type FetchResult = { messages: RawMessage[]; events: RawEvent[]; warnings: string[] };

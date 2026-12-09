@@ -4,6 +4,7 @@ import { ImapFlow, type MessageStructureObject } from "imapflow";
 import { createDAVClient } from "tsdav";
 import ICAL from "ical.js";
 import type { FetchResult, RawEvent, RawMessage } from "./types";
+import { findJoinLink } from "./joinlink";
 import { MAX_MESSAGES, dateOnly, syncWindow } from "./window";
 
 const HEADER_NAMES = ["list-unsubscribe", "list-id", "precedence", "importance", "x-priority", "priority", "auto-submitted", "x-mailchimp-campaign-id", "x-campaign"];
@@ -110,12 +111,13 @@ function eventsFromIcs(ics: string, calendar: string, from: Date, to: Date, idBa
     const ev = new ICAL.Event(v, { strictExceptions: true });
     for (const x of exceptions) if (x.getFirstPropertyValue("uid") === ev.uid) ev.relateException(x);
     if (String(v.getFirstPropertyValue("status") ?? "").toUpperCase() === "CANCELLED") continue;
+    const join = findJoinLink(String(v.getFirstPropertyValue("url") ?? ""), v.getFirstPropertyValue("location") as string, v.getFirstPropertyValue("description") as string, String(v.getFirstPropertyValue("x-apple-structured-location") ?? ""));
     const push = (start: ICAL.Time, end: ICAL.Time, title: string, location: string | undefined, key: string) => {
       const allDay = start.isDate;
       const s = allDay ? dateOnly(start.toString()) : start.toJSDate();
       const e = allDay ? dateOnly(end.toString()) : end.toJSDate();
       if (e <= from || s >= to) return;
-      out.push({ externalId: `${idBase}:${key}`, calendar, title: title || "(busy)", location: location || undefined, start: s, end: e, allDay });
+      out.push({ externalId: `${idBase}:${key}`, calendar, title: title || "(busy)", location: location || undefined, start: s, end: e, allDay, joinUrl: join?.url, joinLabel: join?.label });
     };
     if (!ev.isRecurring()) {
       push(ev.startDate, ev.endDate, ev.summary, ev.location, ev.uid);

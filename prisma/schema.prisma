@@ -447,6 +447,8 @@ model ExternalEvent {
   end        DateTime
   allDay     Boolean     @default(false)
   url        String?
+  joinUrl    String? // Zoom / Teams / Meet link from the invite
+  joinLabel  String?
 
   @@unique([accountId, externalId])
   @@index([accountId, start])

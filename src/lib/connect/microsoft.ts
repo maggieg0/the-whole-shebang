@@ -1,6 +1,7 @@
 import "server-only";
 // Outlook mail + calendar through Microsoft Graph, read-only.
 import type { FetchResult, RawEvent, RawMessage } from "./types";
+import { findJoinLink } from "./joinlink";
 import { MAX_MESSAGES, allDayDate, pool, syncWindow } from "./window";
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
@@ -21,6 +22,7 @@ type MEvent = {
   id: string; subject?: string; isAllDay?: boolean; isCancelled?: boolean; showAs?: string; webLink?: string;
   start: { dateTime: string }; end: { dateTime: string }; location?: { displayName?: string; address?: { city?: string; state?: string } };
   responseStatus?: { response?: string };
+  onlineMeeting?: { joinUrl?: string } | null; onlineMeetingUrl?: string | null; body?: { content?: string };
 };
 
 export async function fetchMicrosoft(token: string): Promise<FetchResult> {
@@ -57,15 +59,16 @@ export async function fetchMicrosoft(token: string): Promise<FetchResult> {
   try {
     const cals = (await ms<{ value: { id: string; name: string }[] }>(token, "/me/calendars?$select=id,name")).value;
     await pool(cals, 3, async (c) => {
-      let next: string | undefined = `/me/calendars/${c.id}/calendarView?startDateTime=${w.eventsFrom.toISOString()}&endDateTime=${w.eventsTo.toISOString()}&$top=200&$select=id,subject,isAllDay,isCancelled,showAs,webLink,start,end,location,responseStatus`;
+      let next: string | undefined = `/me/calendars/${c.id}/calendarView?startDateTime=${w.eventsFrom.toISOString()}&endDateTime=${w.eventsTo.toISOString()}&$top=200&$select=id,subject,isAllDay,isCancelled,showAs,webLink,start,end,location,responseStatus,onlineMeeting,onlineMeetingUrl,body`;
       while (next) {
-        const r: { value: MEvent[]; "@odata.nextLink"?: string } = await ms(token, next, 'outlook.timezone="UTC"');
+        const r: { value: MEvent[]; "@odata.nextLink"?: string } = await ms(token, next, 'outlook.timezone="UTC", outlook.body-content-type="text"');
         for (const e of r.value) {
           if (e.isCancelled || e.responseStatus?.response === "declined") continue;
+          const join = findJoinLink(e.onlineMeeting?.joinUrl, e.onlineMeetingUrl, e.location?.displayName, e.body?.content);
           const loc = e.location?.address?.city ? [e.location.displayName, `${e.location.address.city}${e.location.address.state ? ", " + e.location.address.state : ""}`].filter(Boolean).join(", ") : e.location?.displayName;
           events.push({
             externalId: `${c.id}:${e.id}`, calendar: c.name, title: e.subject || "(busy)", location: loc || undefined,
-            start: e.isAllDay ? allDayDate(new Date(e.start.dateTime + "Z")) : new Date(e.start.dateTime + "Z"), end: e.isAllDay ? allDayDate(new Date(e.end.dateTime + "Z")) : new Date(e.end.dateTime + "Z"), allDay: !!e.isAllDay, url: e.webLink,
+            start: e.isAllDay ? allDayDate(new Date(e.start.dateTime + "Z")) : new Date(e.start.dateTime + "Z"), end: e.isAllDay ? allDayDate(new Date(e.end.dateTime + "Z")) : new Date(e.end.dateTime + "Z"), allDay: !!e.isAllDay, url: e.webLink, joinUrl: join?.url, joinLabel: join?.label,
           });
         }
         next = r["@odata.nextLink"];

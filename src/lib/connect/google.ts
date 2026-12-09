@@ -1,6 +1,7 @@
 import "server-only";
 // Gmail + Google Calendar, read-only.
 import type { FetchResult, RawEvent, RawMessage } from "./types";
+import { findJoinLink } from "./joinlink";
 import { MAX_MESSAGES, MAIL_DAYS_BACK, dateOnly, parseFrom, pool, syncWindow } from "./window";
 
 type Part = { mimeType?: string; body?: { data?: string }; parts?: Part[] };
@@ -54,17 +55,19 @@ export async function fetchGoogle(token: string, email: string): Promise<FetchRe
     const keep = cals.items.filter((c) => !c.hidden && c.selected !== false && !/#(holiday|contacts)@group\.v\.calendar\.google\.com$/.test(c.id));
     await pool(keep, 4, async (c) => {
       const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${w.eventsFrom.toISOString()}&timeMax=${w.eventsTo.toISOString()}`;
-      type GE = { id: string; status?: string; summary?: string; location?: string; htmlLink?: string; start: { date?: string; dateTime?: string }; end: { date?: string; dateTime?: string }; attendees?: { self?: boolean; responseStatus?: string }[] };
+      type GE = { id: string; status?: string; summary?: string; location?: string; description?: string; hangoutLink?: string; conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] }; htmlLink?: string; start: { date?: string; dateTime?: string }; end: { date?: string; dateTime?: string }; attendees?: { self?: boolean; responseStatus?: string }[] };
       const r = await g<{ items: GE[] }>(token, url);
       for (const e of r.items) {
         if (e.status === "cancelled") continue;
         if (e.attendees?.some((a) => a.self && a.responseStatus === "declined")) continue;
         const allDay = !!e.start.date;
+        const video = e.conferenceData?.entryPoints?.find((p) => p.entryPointType === "video")?.uri;
+        const join = findJoinLink(video, e.hangoutLink, e.location, e.description);
         events.push({
           externalId: `${c.id}:${e.id}`, calendar: c.summary, title: e.summary || "(busy)", location: e.location || undefined,
           start: allDay ? dateOnly(e.start.date!) : new Date(e.start.dateTime!),
           end: allDay ? dateOnly(e.end.date!) : new Date(e.end.dateTime!),
-          allDay, url: e.htmlLink,
+          allDay, url: e.htmlLink, joinUrl: join?.url, joinLabel: join?.label,
         });
       }
     });

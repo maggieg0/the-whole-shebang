@@ -89,6 +89,8 @@ export async function stepBrandGift(form: FormData) {
   revalidatePath("/", "layout");
 }
 
+const rank = (s: GiftStage) => ["OFFERED", "SELECTED", "SHIPPED", "DELIVERED"].indexOf(s);
+
 export async function importBrandGifts(form: FormData) {
   const user = await requireUser();
   const rows = parsePasted(str(form.get("rows")));
@@ -96,19 +98,39 @@ export async function importBrandGifts(form: FormData) {
   const valid: GiftStage[] = ["OFFERED", "SELECTED", "SHIPPED", "DELIVERED"];
   const t = today();
   if (!rows.length) return;
-  await db.brandGift.createMany({
-    data: rows.map((r) => {
-      // A status on the row wins; then the "They're all…" choice; then tracking means shipped.
-      const s: GiftStage = r.stage ?? (valid.includes(stage) ? stage : r.tracking ? "SHIPPED" : "SELECTED");
-      const final: GiftStage = s === "OFFERED" || s === "SELECTED" ? (r.tracking ? "SHIPPED" : s) : s;
-      const d = looseDate(r.date, t);
-      return {
-        userId: user.id, brand: r.brand.slice(0, 200), items: r.items, itemsUnknown: r.itemsUnknown, tracking: r.tracking,
-        carrier: r.carrier ?? (r.tracking ? guessCarrier(r.tracking) : null), notes: r.notes ?? null,
-        stage: final, offeredDate: d, shippedDate: final === "SHIPPED" || final === "DELIVERED" ? d : null, deliveredDate: final === "DELIVERED" ? d ?? t : null,
-      };
-    }),
-  });
+  // Pasting the same list again updates the gifts already there (matched on brand + tracking, or brand + items)
+  // instead of adding them twice, so a list can be re-pasted with prices or new tracking.
+  const existing = await db.brandGift.findMany({ where: { userId: user.id } });
+  const norm = (x: string | null | undefined) => (x ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  for (const r of rows) {
+    // A status on the row wins; then the "They're all…" choice; then tracking means shipped.
+    const s: GiftStage = r.stage ?? (valid.includes(stage) ? stage : r.tracking ? "SHIPPED" : "SELECTED");
+    const final: GiftStage = s === "OFFERED" || s === "SELECTED" ? (r.tracking ? "SHIPPED" : s) : s;
+    const d = looseDate(r.date, t);
+    const data = {
+      brand: r.brand.slice(0, 200), items: r.items, itemsUnknown: r.itemsUnknown, tracking: r.tracking,
+      carrier: r.carrier ?? (r.tracking ? guessCarrier(r.tracking) : null), notes: r.notes ?? null, valueCents: r.valueCents ?? null,
+      stage: final, offeredDate: d, shippedDate: final === "SHIPPED" || final === "DELIVERED" ? d : null, deliveredDate: final === "DELIVERED" ? d ?? t : null,
+    };
+    const ofBrand = existing.filter((g) => norm(g.brand) === norm(r.brand));
+    const untracked = ofBrand.filter((g) => !g.tracking);
+    const same =
+      ofBrand.find((g) => (r.tracking && norm(g.tracking) === norm(r.tracking)) || (!!r.items && norm(g.items) === norm(r.items))) ??
+      (!r.tracking && untracked.length === 1 ? untracked[0] : undefined);
+    if (same) {
+      await db.brandGift.update({
+        where: { id: same.id },
+        data: {
+          items: data.items ?? same.items, itemsUnknown: data.items ? false : same.itemsUnknown, tracking: data.tracking ?? same.tracking, carrier: data.carrier ?? same.carrier,
+          notes: data.notes ?? same.notes, valueCents: data.valueCents ?? same.valueCents,
+          // Only move a gift forward (never back from Delivered to Shipped).
+          ...(rank(final) > rank(same.stage) ? { stage: final, shippedDate: same.shippedDate ?? data.shippedDate, deliveredDate: same.deliveredDate ?? data.deliveredDate } : {}),
+        },
+      });
+    } else {
+      existing.push(await db.brandGift.create({ data: { ...data, userId: user.id } }));
+    }
+  }
   revalidatePath("/", "layout");
 }
 

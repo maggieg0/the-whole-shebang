@@ -164,11 +164,26 @@ export default async function BrandGiftsPage({ searchParams }: { searchParams: P
   const gifts = all.filter(match).filter((g) => (v === "all" ? true : v === "" ? !isDone(g) : phaseOf(g) === v));
   const count = (p: string) => all.filter((g) => phaseOf(g) === p).length;
   const year = t.getUTCFullYear();
-  const value = all.filter((g) => (g.deliveredDate ?? g.createdAt).getUTCFullYear() === year).reduce((s, g) => s + (g.valueCents ?? 0), 0);
+  const sum = (list: BrandGift[]) => list.reduce((s, g) => s + (g.valueCents ?? 0), 0);
+  const received = all.filter((g) => g.stage === "DELIVERED");
+  const coming = all.filter((g) => g.stage !== "DELIVERED" && g.stage !== "OFFERED");
+  const value = sum(all.filter((g) => (g.deliveredDate ?? g.createdAt).getUTCFullYear() === year));
+  const unpriced = all.filter((g) => g.stage !== "OFFERED" && !g.valueCents).length;
 
   return (
     <>
       <PageHeader eyebrow="Consumer Core" title="Brand Gifting" subtitle="Every PR package from the offer to delivery to the unboxing and wear videos" />
+      <section className="card mb-4 flex flex-wrap items-end justify-between gap-4 p-5">
+        <div>
+          <div className="eyebrow">Value of gifts received</div>
+          <div className="num serif text-4xl text-olive">{money(sum(received))}</div>
+          <div className="text-xs text-mocha">{received.length} {received.length === 1 ? "gift" : "gifts"} delivered{unpriced ? ` · ${unpriced} without a value yet` : ""}</div>
+        </div>
+        <div className="text-right">
+          <div className="num text-lg text-espresso">{money(sum(coming))}</div>
+          <div className="text-xs text-mocha">more on the way ({coming.length})</div>
+        </div>
+      </section>
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Waiting on the offer" value={String(count("offer"))} />
         <Kpi label="Shipping" value={String(count("shipping"))} sub="selected, shipped or on the way" />
@@ -181,7 +196,7 @@ export default async function BrandGiftsPage({ searchParams }: { searchParams: P
       </AddPanel>
       <AddPanel label="Paste a list of gifts">
         <form action={importBrandGifts} className="space-y-3">
-          <p className="text-sm text-mocha">One gift per line: brand, then what's coming, then the tracking number if you have it. Copying rows straight out of a spreadsheet or Notes works too. Write &quot;unknown&quot; when you don't know the items yet. A list that starts with a header row (Brand | Items | Status | Carrier | Tracking | Notes) is read column by column, and each row's status is used.</p>
+          <p className="text-sm text-mocha">One gift per line: brand, then what's coming, then the tracking number if you have it. Copying rows straight out of a spreadsheet or Notes works too. Write &quot;unknown&quot; when you don't know the items yet. A list that starts with a header row (Brand | Items | Status | Carrier | Tracking | Value | Notes) is read column by column, and each row's status is used. Pasting the same list again updates those gifts instead of adding them twice.</p>
           <textarea className="input font-mono text-xs" name="rows" rows={6} placeholder={"Brand, items, tracking\nSkims, Soft lounge dress in sage, 1Z999AA10123456784\nTatcha, unknown\nAbercrombie, Linen set, 12/2"} required />
           <Field label="They're all…" className="max-w-xs">
             <select className="input" name="stage" defaultValue="">

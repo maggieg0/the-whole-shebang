@@ -14,7 +14,6 @@ const LIST_ALERT: Record<string, { kind: Alert["kind"]; past: string; soon: stri
   returns: { kind: "Return", past: "Deadline passed", soon: "Deadline coming" },
   packages: { kind: "Package", past: "Late package", soon: "Arriving" },
   renewals: { kind: "Renewal", past: "Expired", soon: "Renew soon" },
-  "brand-gifting": { kind: "Gifting", past: "Post overdue", soon: "Post due" },
   lending: { kind: "Reminder", past: "Not back yet", soon: "Due back" },
 };
 
@@ -97,15 +96,24 @@ export async function getAlerts(userId: string): Promise<Alert[]> {
   if (!weekly) out.push({ id: "review", kind: "Review", level: "info", title: "It's Sunday: time for your weekly review & reset", detail: "Look back at last week, clear the inbox and set up the week ahead", href: "/review" });
   if (!monthly) out.push({ id: "review-m", kind: "Review", level: "info", title: `New month: time for your ${CADENCES[monthCadence].label.toLowerCase()} review & reset`, detail: "Money check-in, subscriptions, inbox and a fresh plan", href: `/review?c=${monthCadence}` });
   if (inbox >= 10) out.push({ id: "inbox", kind: "Inbox", level: "info", title: `${inbox} things waiting in your Quick Add Inbox`, detail: "Sort them into to-dos, notes or lists", href: "/inbox" });
-  const [drops, lease, policies] = await Promise.all([
+  const [drops, lease, policies, gifts] = await Promise.all([
     db.listItem.findMany({ where: { userId, list: "wishlist", done: false, priceCents: { not: null }, targetCents: { not: null } } }),
     getCard(userId, "lease"),
     db.insurancePolicy.findMany({ where: { userId, active: true, endDate: { gte: t, lte: addDays(t, 30) } } }),
+    db.brandGift.findMany({ where: { userId, OR: [{ unboxing: { not: "POSTED" } }, { usingVideo: { not: "POSTED" } }], AND: [{ OR: [{ postBy: { lte: addDays(t, 3) } }, { stage: "SHIPPED", shippedDate: { lte: addDays(t, -10) } }] }] } }),
   ]);
   for (const d of drops.filter((x) => x.priceCents! <= x.targetCents!)) out.push({ id: `drop-${d.id}`, kind: "Price drop", level: "soon", title: `Price drop: ${d.title}`, detail: `${money(d.priceCents)} (you wanted ${money(d.targetCents)})`, href: "/lists/wishlist" });
   const leaseEnd = parseDate(lease.endDate ?? null);
   if (leaseEnd && leaseEnd >= t && leaseEnd <= addDays(t, 60)) out.push({ id: "lease-end", kind: "Lease", level: leaseEnd <= addDays(t, 30) ? "soon" : "info", title: `Lease ends ${shortDate(leaseEnd)}`, detail: "Renew or plan the move. Your apartment search list is ready.", href: "/lease", date: leaseEnd });
   for (const p of policies) out.push({ id: `ins-${p.id}`, kind: "Insurance", level: "info", title: `${p.carrier} renews ${shortDate(p.endDate)}`, detail: "Check the price and coverage before it renews", href: `/insurance/${p.id}`, date: p.endDate });
+  for (const g of gifts) {
+    if (g.postBy && g.postBy <= addDays(t, 3)) {
+      const past = g.postBy < t;
+      out.push({ id: `gift-${g.id}`, kind: "Gifting", level: past ? "urgent" : "soon", title: `${past ? "Post overdue" : "Post due"}: ${g.brand}`, detail: `${g.unboxing !== "POSTED" ? "Unboxing" : "Using/wearing"} video · post by ${shortDate(g.postBy)}`, href: "/brand-gifts?v=videos", date: g.postBy });
+    } else if (g.stage === "SHIPPED") {
+      out.push({ id: `gift-ship-${g.id}`, kind: "Gifting", level: "info", title: `${g.brand} package still not delivered`, detail: `Shipped ${shortDate(g.shippedDate)}. Check the tracking or mark it delivered.`, href: "/brand-gifts?v=shipping", date: g.shippedDate });
+    }
+  }
   const rank = { urgent: 0, soon: 1, info: 2 };
   return out.sort((a, b) => rank[a.level] - rank[b.level] || (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0));
 }

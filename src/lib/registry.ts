@@ -82,7 +82,7 @@ export const AREAS: Area[] = [
       { title: "Clients & Growth", modules: [
         { title: "Clients & Prospects", blurb: "Every brand, its socials and website, with its own dashboard", href: "/clients" },
         { title: "Brand Contacts", blurb: "PR and partnership people at every brand", href: "/brand-contacts" },
-        list("brand-gifting"),
+        { title: "Brand Gifting", blurb: "Every PR package from offer to delivery to the unboxing and wear videos", href: "/brand-gifts" },
         list("brand-wishlist"),
         { title: "Rate Card", blurb: "What you charge for each deliverable, plus add-ons", href: "/rate-card" },
         { title: "Media Kit", blurb: "Your stats, rates and partners in one page to send brands", href: "/media-kit" },

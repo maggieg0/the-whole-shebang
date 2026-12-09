@@ -40,6 +40,7 @@ export default async function MemoriesPage({ searchParams }: { searchParams: Pro
                 <div className="eyebrow text-rosewood">{label} · {shortDate(e.date)}</div>
                 {e.high && <p className="mt-1 text-sm">{e.high}</p>}
                 {e.note && <p className="serif mt-1 italic text-espresso">{e.note}</p>}
+                {e.answer && <p className="mt-1 text-sm"><span className="italic text-mocha">{e.prompt}</span> {e.answer}</p>}
                 {photosOn(e.date).map((p) => <img key={p.id} src={`/api/photos/${p.id}`} alt="" className="mt-2 h-40 w-full rounded-lg object-cover" />)}
               </article>
             ))}

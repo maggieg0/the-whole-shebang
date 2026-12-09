@@ -23,7 +23,7 @@ export type ListConfig = {
 
 export const LISTS: ListConfig[] = [
   // Personal & Leisure
-  { key: "favorite-finds", title: "Favorite Finds", area: "personal", blurb: "Stores and products you love, and what to get where", itemLabel: "Find", categoryLabel: "Kind", categories: ["Clothes", "Shoes", "Purses", "Jewelry", "Beauty", "Supplements", "Groceries", "Home", "Gifts"], withLink: true, withRating: true },
+  { key: "favorite-finds", title: "Favorite Finds", area: "personal", blurb: "Stores and products you love, and what to get where", itemLabel: "Find", categoryLabel: "Kind", categories: ["Clothes", "Dresses", "Shoes", "Purses", "Jewelry", "Beauty", "Supplements", "Groceries", "Home", "Gifts"], withLink: true, withRating: true },
   { key: "books", title: "Books", area: "personal", blurb: "To read and read", itemLabel: "Book", categoryLabel: "Author / genre", doneLabel: "Read", withRating: true },
   { key: "movies", title: "Movies", area: "personal", blurb: "To watch and watched", itemLabel: "Movie", categoryLabel: "Genre", doneLabel: "Watched", withRating: true },
   { key: "shows", title: "Shows", area: "personal", blurb: "Series to start or finish", itemLabel: "Show", categoryLabel: "Where to watch", doneLabel: "Finished", withRating: true },
@@ -51,7 +51,6 @@ export const LISTS: ListConfig[] = [
   { key: "checkups", title: "Checkup History", area: "health", blurb: "Physicals, dental cleanings, eye exams, screenings and results", itemLabel: "Visit", categoryLabel: "Kind", categories: ["Physical", "Well-woman", "Dental cleaning", "Eye exam", "Dermatology", "Bloodwork", "Mammogram", "Specialist"], extraLabel: "Doctor", dateLabel: "Date", withLink: true },
   { key: "rooms", title: "Apartment Rooms", area: "home", blurb: "Rooms and spots for the inventory map", itemLabel: "Room", categoryLabel: "Floor", },
   // Consumer Core
-  { key: "brand-gifting", title: "Brand Gifting", area: "consumer", blurb: "PR packages and gifted products: tracking, what's owed, and when it's posted", itemLabel: "Package or product", categoryLabel: "Brand", doneLabel: "Posted", dateLabel: "Post by", warnDays: 3, pastLabel: "Overdue, post by", withLink: true, linkLabel: "Tracking or product link" },
   { key: "brand-wishlist", title: "Dream Brands", area: "consumer", blurb: "Brands you want to work with", itemLabel: "Brand", categoryLabel: "Category", withLink: true },
   // Finance
   { key: "accounts", title: "Accounts & Logins", area: "finance", blurb: "Every login, what it's for and where its password lives. Never the password itself", itemLabel: "Account", categoryLabel: "What it's for", categories: ["Bank", "Credit card", "Bills & utilities", "Shopping", "Work", "Creator", "Health", "Streaming", "Government", "Other"], withLink: true, linkLabel: "Website", extraLabel: "Email or username", link2Label: "Password manager entry", dateLabel: "Password changed", note: "Passwords stay in your password manager. Never type a password here; link to its entry instead." },

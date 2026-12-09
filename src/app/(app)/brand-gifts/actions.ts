@@ -1,0 +1,116 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import type { GiftStage, Prisma, VideoStage } from "@prisma/client";
+import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
+import { optStr, parseDate, parseMoney, str, today } from "@/lib/format";
+import { guessCarrier, looseDate, parsePasted } from "@/lib/brandgifts";
+
+const VIDEO = ["NOT_STARTED", "RECORDED", "EDITED", "POSTED"];
+const video = (v: FormDataEntryValue | null): VideoStage => (VIDEO.includes(str(v)) ? (str(v) as VideoStage) : "NOT_STARTED");
+
+function fields(form: FormData, userId: string) {
+  const tracking = optStr(form.get("tracking"))?.replace(/\s/g, "") ?? null;
+  const offer: GiftStage = str(form.get("offer")) === "OFFERED" ? "OFFERED" : "SELECTED";
+  let ship = str(form.get("ship"));
+  if (ship !== "SHIPPED" && ship !== "DELIVERED") ship = tracking ? "SHIPPED" : "NONE";
+  const stage: GiftStage = ship === "NONE" ? offer : (ship as GiftStage);
+  const unknown = form.get("itemsUnknown") === "on";
+  let shippedDate = parseDate(form.get("shippedDate"));
+  let deliveredDate = parseDate(form.get("deliveredDate"));
+  if ((stage === "SHIPPED" || stage === "DELIVERED") && !shippedDate) shippedDate = stage === "SHIPPED" ? today() : null;
+  if (stage === "DELIVERED" && !deliveredDate) deliveredDate = today();
+  if (stage !== "DELIVERED") deliveredDate = null;
+  const data = {
+    brand: str(form.get("brand")),
+    clientId: optStr(form.get("clientId")),
+    stage,
+    offeredDate: parseDate(form.get("offeredDate")),
+    items: unknown ? null : optStr(form.get("items")),
+    itemsUnknown: unknown,
+    valueCents: parseMoney(form.get("value")),
+    carrier: optStr(form.get("carrier")) ?? (tracking ? guessCarrier(tracking) : null),
+    tracking,
+    shippedDate,
+    deliveredDate,
+    unboxing: video(form.get("unboxing")),
+    unboxingLink: optStr(form.get("unboxingLink")),
+    usingVideo: video(form.get("usingVideo")),
+    usingLink: optStr(form.get("usingLink")),
+    postBy: parseDate(form.get("postBy")),
+    link: optStr(form.get("link")),
+    notes: optStr(form.get("notes")),
+  } satisfies Omit<Prisma.BrandGiftUncheckedCreateInput, "userId">;
+  return { ...data, userId };
+}
+
+async function ownClient(userId: string, id: string | null) {
+  if (!id) return null;
+  return (await db.client.findFirst({ where: { id, userId }, select: { id: true } }))?.id ?? null;
+}
+
+export async function addBrandGift(form: FormData) {
+  const user = await requireUser();
+  const data = fields(form, user.id);
+  if (!data.brand) return;
+  data.clientId = await ownClient(user.id, data.clientId);
+  await db.brandGift.create({ data });
+  revalidatePath("/", "layout");
+}
+
+export async function updateBrandGift(form: FormData) {
+  const user = await requireUser();
+  const { userId, ...data } = fields(form, user.id);
+  if (!data.brand) return;
+  data.clientId = await ownClient(userId, data.clientId);
+  await db.brandGift.updateMany({ where: { id: str(form.get("id")), userId }, data });
+  revalidatePath("/", "layout");
+}
+
+/** One-tap moves on the card: next offer/shipping stage or next video stage. */
+export async function stepBrandGift(form: FormData) {
+  const user = await requireUser();
+  const id = str(form.get("id"));
+  const g = await db.brandGift.findFirst({ where: { id, userId: user.id } });
+  if (!g) return;
+  const what = str(form.get("what"));
+  const t = today();
+  const data: Prisma.BrandGiftUpdateInput = {};
+  if (what === "stage") {
+    const next: Record<GiftStage, GiftStage> = { OFFERED: "SELECTED", SELECTED: "SHIPPED", SHIPPED: "DELIVERED", DELIVERED: "DELIVERED" };
+    data.stage = next[g.stage];
+    if (data.stage === "SHIPPED") data.shippedDate = g.shippedDate ?? t;
+    if (data.stage === "DELIVERED") data.deliveredDate = t;
+  } else if (what === "unboxing" || what === "usingVideo") {
+    const order: VideoStage[] = ["NOT_STARTED", "RECORDED", "EDITED", "POSTED"];
+    data[what] = order[Math.min(order.indexOf(g[what]) + 1, 3)];
+  }
+  await db.brandGift.update({ where: { id: g.id }, data });
+  revalidatePath("/", "layout");
+}
+
+export async function importBrandGifts(form: FormData) {
+  const user = await requireUser();
+  const rows = parsePasted(str(form.get("rows")));
+  const stage = str(form.get("stage")) as GiftStage;
+  const valid: GiftStage[] = ["OFFERED", "SELECTED", "SHIPPED", "DELIVERED"];
+  const t = today();
+  if (!rows.length) return;
+  await db.brandGift.createMany({
+    data: rows.map((r) => {
+      const s: GiftStage = valid.includes(stage) ? stage : r.tracking ? "SHIPPED" : "SELECTED";
+      return {
+        userId: user.id, brand: r.brand, items: r.items, itemsUnknown: r.itemsUnknown, tracking: r.tracking, carrier: r.tracking ? guessCarrier(r.tracking) : null,
+        stage: s === "OFFERED" || s === "SELECTED" ? (r.tracking ? "SHIPPED" : s) : s,
+        offeredDate: looseDate(r.date, t), shippedDate: r.tracking ? looseDate(r.date, t) : null, deliveredDate: s === "DELIVERED" ? looseDate(r.date, t) ?? t : null,
+      };
+    }),
+  });
+  revalidatePath("/", "layout");
+}
+
+export async function deleteBrandGift(form: FormData) {
+  const user = await requireUser();
+  await db.brandGift.deleteMany({ where: { id: str(form.get("id")), userId: user.id } });
+  revalidatePath("/", "layout");
+}

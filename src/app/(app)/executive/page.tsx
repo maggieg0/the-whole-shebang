@@ -46,6 +46,10 @@ export default async function Executive() {
   const t = today();
   const d14 = addDays(t, 14);
   const d30 = addDays(t, 30);
+  const errands = await db.errand.findMany({ where: { userId: user.id, done: false }, select: { place: true, dueDate: true } });
+  const stopCount = new Map<string, number>();
+  for (const e of errands) stopCount.set(e.place ?? "Anywhere", (stopCount.get(e.place ?? "Anywhere") ?? 0) + 1);
+  const errandStops = [...stopCount.entries()].sort((a, b) => b[1] - a[1]);
   const [alerts, focus, routinesToday, openByArea, bills, pending, m, content, owed, events, contacts, car, metrics] = await Promise.all([
     getAlerts(user.id),
     db.task.findMany({ where: { userId: user.id, done: false, repeat: "NONE", OR: [{ dueDate: { lte: t } }, { priority: 1 }] }, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "asc" }], take: 8 }),
@@ -167,19 +171,28 @@ export default async function Executive() {
           </ul>
         </Box>
 
-        <Box title="Birthdays" href="/people" className="md:col-span-2 xl:col-span-4">
+        <Box title="Birthdays" href="/people" className="md:col-span-2 xl:col-span-3">
           {bdays.length === 0 ? <p className="text-sm text-mocha">None in the next 30 days.</p> : (
             <ul className="space-y-1.5 text-sm">{bdays.slice(0, 5).map((b) => <li key={b.id} className="flex justify-between"><span>{b.name}</span><span className="num text-xs text-mocha">{shortDate(b.next)}</span></li>)}</ul>
           )}
         </Box>
 
-        <Box title="Car" href="/car" className="md:col-span-2 xl:col-span-4">
+        <Box title="Car" href="/car" className="md:col-span-2 xl:col-span-3">
           {car.length === 0 ? <p className="text-sm text-mocha">Log a service with a next-due date to see it here.</p> : (
             <ul className="space-y-1.5 text-sm">{car.slice(0, 3).map((d, i) => <li key={i} className="flex justify-between gap-2"><span className="flex items-center gap-2"><Dot level={d.status === "overdue" ? "urgent" : d.status === "soon" ? "soon" : "ok"} />{d.service}</span><span className="num text-xs text-mocha">{d.nextDueDate ? shortDate(d.nextDueDate) : `${d.milesLeft?.toLocaleString() ?? "?"} mi`}</span></li>)}</ul>
           )}
         </Box>
 
-        <Box title="Coming up in Operations" href="/operations" className="md:col-span-6 xl:col-span-4">
+        <Box title="Errands" href="/errands" className="md:col-span-3 xl:col-span-3">
+          {errands.length === 0 ? <p className="text-sm text-mocha">Nothing to run out for.</p> : (
+            <ul className="space-y-1.5 text-sm">
+              {errandStops.slice(0, 4).map(([place, n]) => <li key={place} className="flex justify-between gap-2"><span className="truncate">{place}</span><span className="num shrink-0 text-xs text-mocha">{n}</span></li>)}
+              {errands.some((e) => e.dueDate && e.dueDate <= t) && <li className="flex items-center gap-2 text-xs text-burgundy"><Dot level="urgent" />{errands.filter((e) => e.dueDate && e.dueDate <= t).length} due today or late</li>}
+            </ul>
+          )}
+        </Box>
+
+        <Box title="Coming up in Operations" href="/operations" className="md:col-span-3 xl:col-span-3">
           {upcomingRoutines.length === 0 ? <p className="text-sm text-mocha">No weekly-or-longer routines in the next 30 days.</p> : (
             <ul className="space-y-1.5 text-sm">{upcomingRoutines.map((r) => <li key={r.id} className="flex justify-between gap-2"><span className="truncate">{r.title}</span><span className="num shrink-0 text-xs text-mocha">{shortDate(r.dueDate)}</span></li>)}</ul>
           )}

@@ -1,3 +1,4 @@
+import { ErrandRow } from "@/components/ErrandRow";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -29,9 +30,11 @@ export default async function MyDay() {
     eventsBetween(user.id, t, addDays(t, 1)),
     db.metricLog.findMany({ where: { userId: user.id, date: t, metric: { in: ["water", "steps", "mood", "sleep", "energy"] } } }),
   ]);
-  const [me, entry] = await Promise.all([
+  const [me, entry, errands, errandCount] = await Promise.all([
     db.user.findUnique({ where: { id: user.id }, select: PLACE_SELECT }),
     db.journalEntry.findUnique({ where: { userId_date: { userId: user.id, date: t } } }),
+    db.errand.findMany({ where: { userId: user.id, OR: [{ done: false, dueDate: { lte: addDays(t, 2) } }, { done: true, doneAt: t }] }, orderBy: [{ done: "asc" }, { dueDate: "asc" }], take: 8 }),
+    db.errand.count({ where: { userId: user.id, done: false } }),
   ]);
   let place = weatherPlace(me, t);
   let tripNote: string | null = null;
@@ -136,6 +139,14 @@ export default async function MyDay() {
               </form>
               ))}
             </div>
+          </Card>
+          <Card title="Errands" href="/errands">
+            {errands.length === 0 ? <p className="text-sm text-mocha">{errandCount ? `Nothing due today. ${errandCount} errand${errandCount > 1 ? "s" : ""} on the list whenever you're out.` : "No errands. Add one on the Errands page."}</p> : (
+              <>
+                <ul className="divide-y divide-line">{errands.map((e) => <ErrandRow key={e.id} e={e} t={t} showPlace />)}</ul>
+                {errandCount > errands.filter((e) => !e.done).length && <Link href="/errands" className="link mt-2 inline-block text-xs">{errandCount - errands.filter((e) => !e.done).length} more on the list</Link>}
+              </>
+            )}
           </Card>
           <Card title="Journal" href="/journal">
             <JournalForm entry={entry} date={t} />

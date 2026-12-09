@@ -143,6 +143,7 @@ export const AREAS: Area[] = [
       ] },
       { title: "Money in", modules: [
         { title: "Accounts Receivable", blurb: "Paychecks, commissions, brand deals and things you sold", href: "/receivables" },
+        { title: "Resale", blurb: "Vinted, Marketplace and more: listed, sold, shipped and paid", href: "/resale" },
         soon("Salary & Paychecks", "Yearly salary, what it breaks into and when it's paid"),
         soon("Other Income Streams", "Side income in one view"),
       ] },
@@ -240,6 +241,7 @@ export const HUBS = [
   { href: "/my-day", title: "My Day", icon: "sun" },
   { href: "/calendar", title: "Calendar", icon: "calendar" },
   { href: "/operations", title: "Operations", icon: "repeat" },
+  { href: "/errands", title: "Errands", icon: "pin" },
   { href: "/inbox", title: "Inbox", icon: "inbox" },
   { href: "/people", title: "People", icon: "users" },
   { href: "/notes", title: "Notes", icon: "note" },

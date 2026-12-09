@@ -48,6 +48,8 @@ model User {
   symptoms     SymptomLog[]
   gifts        Gift[]
   brandGifts   BrandGift[]
+  errands      Errand[]
+  sales        Sale[]
   outfits      Outfit[]
   photos       Photo[]
 }
@@ -186,6 +188,8 @@ model InventoryItem {
   valueCents   Int?
   purchaseDate DateTime?
   notes        String?
+  goneAt       DateTime? // sold, donated or tossed: hidden from the rooms but kept for history
+  goneNote     String?
   createdAt    DateTime  @default(now())
 
   @@index([userId, location])
@@ -627,4 +631,57 @@ model BrandGift {
   createdAt     DateTime   @default(now())
 
   @@index([userId])
+}
+
+/// Something you have to physically go do: drop off, pick up, return, mail.
+model Errand {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  area      TaskArea  @default(PERSONAL)
+  place     String? // where you have to go: Post Office, UPS Store, dry cleaners, bank
+  dueDate   DateTime?
+  saleId    String?   @unique // set when it's "Ship: item" for a resale
+  notes     String?
+  done      Boolean   @default(false)
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, done])
+}
+
+enum SaleStatus {
+  LISTED
+  SOLD
+  SHIPPED
+  PAID
+}
+
+/// Something you're selling on Vinted, Facebook Marketplace, Poshmark, eBay…
+model Sale {
+  id              String     @id @default(cuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item            String
+  inventoryItemId String?
+  platform        String?
+  status          SaleStatus @default(LISTED)
+  listPriceCents  Int?
+  soldPriceCents  Int?
+  feesCents       Int? // platform fees and any shipping you paid
+  buyer           String?
+  carrier         String?
+  dropOff         String? // where you take it: Post Office, UPS Store, a pickup spot
+  tracking        String?
+  shipBy          DateTime?
+  link            String?
+  notes           String?
+  listedDate      DateTime?
+  soldDate        DateTime?
+  shippedDate     DateTime?
+  paidDate        DateTime?
+  createdAt       DateTime   @default(now())
+
+  @@index([userId, status])
 }

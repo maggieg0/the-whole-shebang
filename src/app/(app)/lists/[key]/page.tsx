@@ -54,7 +54,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
   if (!cfg) notFound();
   const { c = "" } = await searchParams;
   const user = await requireUser();
-  const inventory = cfg.inventoryPick ? await db.inventoryItem.findMany({ where: { userId: user.id }, select: { id: true, name: true, location: true }, orderBy: { name: "asc" } }) : [];
+  const inventory = cfg.inventoryPick ? await db.inventoryItem.findMany({ where: { userId: user.id, goneAt: null }, select: { id: true, name: true, location: true }, orderBy: { name: "asc" } }) : [];
   const all = await db.listItem.findMany({
     where: { userId: user.id, list: cfg.key },
     orderBy: cfg.warnDays ? [{ done: "asc" }, { date: { sort: "asc", nulls: "last" } }] : [{ done: "asc" }, { category: "asc" }, { createdAt: "desc" }],

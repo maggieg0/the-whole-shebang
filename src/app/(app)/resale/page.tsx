@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { centsToInput, dateInput, money, shortDate, today } from "@/lib/format";
 import { PLACES, SALE_CARRIERS, SALE_PLATFORMS, netCents } from "@/lib/errands";
 import { AddPanel, Empty, Field, Kpi, PageHeader } from "@/components/ui";
-import { addSale, advanceSale, deleteSale, updateSale } from "./actions";
+import { addSale, advanceSale, deleteSale, importResale, updateSale } from "./actions";
 
 export const metadata = { title: "Resale" };
 
@@ -43,14 +43,18 @@ function SaleFields({ s, inventory }: { s?: Sale; inventory: Inv[] }) {
         <Field label="Shipped" className="sm:col-span-1"><input className="input" type="date" name="shippedDate" defaultValue={dateInput(s.shippedDate)} /></Field>
         <Field label="Paid" className="sm:col-span-1"><input className="input" type="date" name="paidDate" defaultValue={dateInput(s.paidDate)} /></Field>
       </>}
-      <Field label="Notes" className={s ? "sm:col-span-2" : "sm:col-span-6"}><input className="input" name="notes" defaultValue={s?.notes ?? ""} /></Field>
+      <Field label="Target price" className="sm:col-span-1"><input className="input" name="target" inputMode="decimal" defaultValue={centsToInput(s?.targetCents)} /></Field>
+      <Field label="Lowest you'll take" className="sm:col-span-1"><input className="input" name="min" inputMode="decimal" defaultValue={centsToInput(s?.minCents)} /></Field>
+      <Field label="Notes" className={s ? "sm:col-span-2" : "sm:col-span-4"}><input className="input" name="notes" defaultValue={s?.notes ?? ""} /></Field>
+      <Field label="Listing details" className="sm:col-span-6"><textarea className="input" name="details" rows={2} defaultValue={s?.details ?? ""} /></Field>
     </div>
   );
 }
 
-export default async function ResalePage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
+export default async function ResalePage({ searchParams }: { searchParams: Promise<{ s?: string; imported?: string; q?: string }> }) {
   const user = await requireUser();
-  const { s: filter } = await searchParams;
+  const { s: filter, imported, q } = await searchParams;
+  const im = imported?.split(".").map(Number);
   const t = today();
   const [sales, inventory] = await Promise.all([
     db.sale.findMany({ where: { userId: user.id }, orderBy: [{ createdAt: "desc" }] }),
@@ -58,9 +62,11 @@ export default async function ResalePage({ searchParams }: { searchParams: Promi
   ]);
   const by = (st: SaleStatus) => sales.filter((x) => x.status === st);
   const year = t.getUTCFullYear();
-  const earned = sales.filter((x) => (x.status === "PAID" || x.status === "SHIPPED") && (x.soldDate ?? x.createdAt).getUTCFullYear() === year).reduce((sum, x) => sum + netCents(x), 0);
+  const earned = sales.filter((x) => x.status === "PAID" && (x.paidDate ?? x.soldDate ?? x.createdAt).getUTCFullYear() === year).reduce((sum, x) => sum + netCents(x), 0);
+  const pending = [...by("SOLD"), ...by("SHIPPED")];
   const order: SaleStatus[] = ["SOLD", "SHIPPED", "LISTED", "PAID"];
-  const shown = (filter ? sales.filter((x) => x.status === filter) : sales).sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
+  const match = (x: Sale) => !q || [x.item, x.ref, x.brand, x.buyer, x.platform].some((v) => v?.toLowerCase().includes(q.toLowerCase()));
+  const shown = (filter ? sales.filter((x) => x.status === filter) : sales).filter(match).sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
 
   return (
     <>
@@ -70,8 +76,8 @@ export default async function ResalePage({ searchParams }: { searchParams: Promi
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Listed" value={String(by("LISTED").length)} sub={money(by("LISTED").reduce((x, y) => x + (y.listPriceCents ?? 0), 0)) + " asking"} />
         <Kpi label="Sold, to ship" value={String(by("SOLD").length)} tone={by("SOLD").some((x) => x.shipBy && x.shipBy < t) ? "bad" : by("SOLD").length ? "warn" : undefined} />
-        <Kpi label="Waiting on payout" value={money(by("SHIPPED").reduce((x, y) => x + netCents(y), 0))} sub={`${by("SHIPPED").length} shipped`} />
-        <Kpi label={`Made in ${year}`} value={money(earned)} sub="after fees" tone="good" />
+        <Kpi label="Waiting on payout" value={money(pending.reduce((x, y) => x + netCents(y), 0))} sub={`${pending.length} sold, paid out after delivery`} />
+        <Kpi label={`Money in hand ${year}`} value={money(earned)} sub={`${by("PAID").length} completed, after fees`} tone="good" />
       </div>
       <datalist id="platforms">{SALE_PLATFORMS.map((p) => <option key={p} value={p} />)}</datalist>
       <datalist id="carriers">{SALE_CARRIERS.map((p) => <option key={p} value={p} />)}</datalist>
@@ -79,9 +85,24 @@ export default async function ResalePage({ searchParams }: { searchParams: Promi
       <AddPanel label="List something" open={sales.length === 0}>
         <form action={addSale} className="space-y-3"><SaleFields inventory={inventory} /><button className="btn">Save</button></form>
       </AddPanel>
+      {im && im.length === 11 && (
+        <div className="card mb-4 border-sage bg-mist/50 p-4 text-sm">
+          <div className="serif text-lg text-espresso">Imported {im[0] + im[1]} items{im[1] ? ` (${im[0]} new, ${im[1]} updated)` : ""}{im[2] ? `, skipped ${im[2]}` : ""}</div>
+          <div className="mt-1 text-mocha">Listed {im[3]} ({money(im[4])}) · To ship {im[5]} ({money(im[6])}) · In transit {im[7]} ({money(im[8])}) · Completed {im[9]} ({money(im[10])})</div>
+          {im[5] > 0 && <Link className="link mt-1 inline-block" href="/errands?f=sale">Your {im[5]} shipping errands are on Errands</Link>}
+        </div>
+      )}
+      <AddPanel label="Import from your tracker spreadsheet (CSV)">
+        <form action={importResale} className="space-y-3">
+          <p className="text-sm text-mocha">Upload the CSV with columns like Item ID, Item name, Brand, Listing URL, Current price, Status, Final price, Sale date, Ship by and Shipment status. Items are matched on Item ID, so you can upload an updated file any time to refresh prices, views and stages.</p>
+          <input className="input" type="file" name="file" accept=".csv,text/csv" required />
+          <button className="btn">Import</button>
+        </form>
+      </AddPanel>
       <div className="mb-4 flex flex-wrap gap-2">
         <Link href="/resale" className={!filter ? "btn text-xs" : "btn-ghost text-xs"}>All</Link>
         {order.map((st) => <Link key={st} href={`/resale?s=${st}`} className={filter === st ? "btn text-xs" : "btn-ghost text-xs"}>{LABEL[st]} ({by(st).length})</Link>)}
+        <form className="ml-auto"><input type="hidden" name="s" value={filter ?? ""} /><input className="input max-w-xs" name="q" defaultValue={q} placeholder="Search item, ID, brand, buyer…" /></form>
       </div>
       {shown.length === 0 ? <Empty>Nothing here yet.</Empty> : (
         <ul className="card divide-y divide-line">
@@ -91,11 +112,13 @@ export default async function ResalePage({ searchParams }: { searchParams: Promi
                 <div className="min-w-0 flex-1">
                   <div className="text-sm">{x.item}{x.link && <a href={x.link} target="_blank" rel="noreferrer" className="link ml-2 text-xs">listing</a>}</div>
                   <div className="text-xs text-mocha">
-                    {[x.platform,
+                    {[x.ref, x.platform, x.size,
                       x.soldPriceCents != null ? `sold ${money(x.soldPriceCents)}${x.feesCents ? `, ${money(netCents(x))} after fees` : ""}` : x.listPriceCents != null ? `asking ${money(x.listPriceCents)}` : null,
                       x.status === "SOLD" && (x.dropOff || x.carrier) ? `drop at ${x.dropOff ?? x.carrier}` : null,
                       x.buyer && `to ${x.buyer}`,
                       x.inventoryItemId && "from inventory",
+                      x.status === "LISTED" && x.views != null ? `${x.views} views, ${x.favorites ?? 0} favorites` : null,
+                      x.notes,
                     ].filter(Boolean).join(" · ")}
                     {x.status === "SOLD" && x.shipBy && <span className={x.shipBy < t ? "text-burgundy" : "text-rosewood"}> · ship by {shortDate(x.shipBy)}</span>}
                   </div>

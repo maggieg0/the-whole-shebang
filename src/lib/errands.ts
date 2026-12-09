@@ -28,11 +28,12 @@ export async function syncShipErrand(sale: Sale) {
   }
   const shipped = sale.status === "SHIPPED" || sale.status === "PAID";
   if (sale.carrier === "Local pickup" && !existing) return; // nothing to drop off
+  if (shipped && !existing) return; // already out the door, no errand needed
   const data = {
     title: `Ship: ${sale.item}`,
     place: sale.dropOff ?? defaultDropOff(sale.carrier),
     dueDate: sale.shipBy ?? addDays(sale.soldDate ?? today(), 3),
-    notes: [sale.platform && `Sold on ${sale.platform}`, sale.buyer && `to ${sale.buyer}`, sale.carrier && `via ${sale.carrier}`].filter(Boolean).join(" · ") || null,
+    notes: [sale.notes, sale.ref && `ID ${sale.ref}`, sale.platform && `Sold on ${sale.platform}`, sale.buyer && `to ${sale.buyer}`, sale.carrier && `via ${sale.carrier}`].filter(Boolean).join(" · ") || null,
     done: shipped,
     doneAt: shipped ? existing?.doneAt ?? sale.shippedDate ?? today() : null,
   };

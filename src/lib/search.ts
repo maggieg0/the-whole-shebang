@@ -38,7 +38,7 @@ export async function searchAll(userId: string, q: string): Promise<Hit[]> {
     db.moneyAccount.findMany({ where: { userId, ...like(["name"]) }, take }),
     db.brandGift.findMany({ where: { userId, ...like(["brand", "items", "tracking", "notes"]) }, take }),
     db.errand.findMany({ where: { userId, ...like(["title", "place", "notes"]) }, take, orderBy: { done: "asc" } }),
-    db.sale.findMany({ where: { userId, ...like(["item", "platform", "buyer", "notes"]) }, take }),
+    db.sale.findMany({ where: { userId, ...like(["item", "platform", "buyer", "notes", "ref", "brand"]) }, take }),
   ]);
   const pages = [...AREAS.flatMap((a) => a.groups.flatMap((g) => g.modules.filter((m) => m.href).map((m) => ({ title: m.title, blurb: m.blurb, href: m.href! })))), ...HUBS.map((h) => ({ title: h.title, blurb: "", href: h.href })), ...ADMIN.map((h) => ({ title: h.title, blurb: "", href: h.href }))]
     .filter((p, i, arr) => arr.findIndex((x) => x.href === p.href) === i)
@@ -63,7 +63,7 @@ export async function searchAll(userId: string, q: string): Promise<Hit[]> {
     ...outfits.map((o) => ({ group: "Outfits", title: o.name, detail: o.occasion ?? undefined, href: "/closet" })),
     ...brandGifts.map((g) => ({ group: "Brand gifting", title: g.brand, detail: [g.items ?? (g.itemsUnknown ? "items unknown" : null), g.stage.toLowerCase()].filter(Boolean).join(" · "), href: `/brand-gifts?v=all&q=${encodeURIComponent(g.brand)}` })),
     ...errands.map((e) => ({ group: "Errands", title: e.title, detail: [e.place, e.done ? "done" : e.dueDate && `by ${shortDate(e.dueDate)}`].filter(Boolean).join(" · "), href: "/errands" })),
-    ...sales.map((x) => ({ group: "Resale", title: x.item, detail: [x.platform, x.status.toLowerCase()].filter(Boolean).join(" · "), href: `/resale?s=${x.status}` })),
+    ...sales.map((x) => ({ group: "Resale", title: x.item, detail: [x.platform, x.status.toLowerCase()].filter(Boolean).join(" · "), href: `/resale?q=${encodeURIComponent(x.ref ?? x.item)}` })),
     ...accounts.map((a) => ({ group: "Accounts", title: a.name, href: a.kind === "CARD" ? "/cards" : "/net-worth" })),
   ];
   return hits;

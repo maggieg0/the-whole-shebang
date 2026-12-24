@@ -91,10 +91,10 @@ export default async function SubscriptionsPage() {
                 <span className={`pill w-20 justify-center py-0.5 text-[11px] ${s.verdict ? VERDICT[s.verdict].cls : "bg-linen text-taupe"}`}>{s.verdict ? VERDICT[s.verdict].label : "Unreviewed"}</span>
               </summary>
               <div className="mt-3 space-y-3 rounded-xl bg-linen p-3">
-                <form action={setVerdict} className="flex flex-wrap items-center gap-1.5 text-xs">
+                <form className="flex flex-wrap items-center gap-1.5 text-xs">
                   <input type="hidden" name="id" value={s.id} />
                   <span className="label mb-0 mr-1">Keep it?</span>
-                  {Object.entries(VERDICT).map(([v, x]) => <button key={v} name="verdict" value={v} className={`pill py-1 ${s.verdict === v ? x.cls : "bg-paper text-mocha hover:bg-champagne"}`}>{x.label}</button>)}
+                  {Object.entries(VERDICT).map(([v, x]) => <button key={v} formAction={setVerdict.bind(null, v)} className={`pill py-1 ${s.verdict === v ? x.cls : "bg-paper text-mocha hover:bg-champagne"}`}>{x.label}</button>)}
                 </form>
                 <form action={updateSubscription} className="space-y-3">
                   <input type="hidden" name="id" value={s.id} />

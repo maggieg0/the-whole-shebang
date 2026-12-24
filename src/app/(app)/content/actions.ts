@@ -1,45 +1,80 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { ContentStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { optStr, parseDate, str } from "@/lib/format";
+import { CONTENT_STAGES, POST_TO } from "@/lib/content";
+import { optStr, parseDate, str, today } from "@/lib/format";
 
-const STATUSES: ContentStatus[] = ["IDEA", "DRAFTING", "READY", "SCHEDULED", "POSTED"];
+const STATUSES = CONTENT_STAGES.map((s) => s.status);
+
+/** Posted items need a real date for The Archive: today, unless an earlier one is already set. */
+function postDate(status: ContentStatus, date: Date | null) {
+  return status === "POSTED" && (!date || date > today()) ? today() : date;
+}
 
 function fields(form: FormData) {
-  const status = str(form.get("status")) as ContentStatus;
+  const picked = str(form.get("status")) as ContentStatus;
+  const status: ContentStatus = STATUSES.includes(picked) ? picked : "IDEA";
   return {
     title: str(form.get("title")),
     platform: optStr(form.get("platform")),
-    status: STATUSES.includes(status) ? status : "IDEA",
-    publishDate: parseDate(form.get("publishDate")),
+    status,
+    publishDate: postDate(status, parseDate(form.get("publishDate"))),
     link: optStr(form.get("link")),
     notes: optStr(form.get("notes")),
   };
+}
+
+/** Opens the pipeline with the "where did you post it?" checklist for this item on top. */
+function askWherePosted(id: string): never {
+  redirect(`/content?posted=${id}`);
 }
 
 export async function addContent(form: FormData) {
   const user = await requireUser();
   const data = fields(form);
   if (!data.title) return;
-  await db.contentItem.create({ data: { ...data, userId: user.id } });
+  const item = await db.contentItem.create({ data: { ...data, userId: user.id } });
   revalidatePath("/", "layout");
+  if (item.status === "POSTED") askWherePosted(item.id);
 }
 
 export async function updateContent(form: FormData) {
   const user = await requireUser();
   const data = fields(form);
   if (!data.title) return;
-  await db.contentItem.updateMany({ where: { id: str(form.get("id")), userId: user.id }, data });
+  const id = str(form.get("id"));
+  const before = await db.contentItem.findFirst({ where: { id, userId: user.id }, select: { status: true } });
+  if (!before) return;
+  await db.contentItem.update({ where: { id }, data });
   revalidatePath("/", "layout");
+  if (data.status === "POSTED" && before.status !== "POSTED") askWherePosted(id);
 }
 
-export async function moveContent(form: FormData) {
+// The stage comes in through bind, not a button's name/value: React drops those when the form has a field named "id".
+export async function moveContent(status: ContentStatus, form: FormData) {
   const user = await requireUser();
-  const status = str(form.get("status")) as ContentStatus;
   if (!STATUSES.includes(status)) return;
-  await db.contentItem.updateMany({ where: { id: str(form.get("id")), userId: user.id }, data: { status } });
+  const id = str(form.get("id"));
+  const item = await db.contentItem.findFirst({ where: { id, userId: user.id } });
+  if (!item) return;
+  await db.contentItem.update({ where: { id }, data: { status, publishDate: postDate(status, item.publishDate) } });
+  revalidatePath("/", "layout");
+  if (status === "POSTED") askWherePosted(id);
+}
+
+/** Check a platform on or off. One statement, so quick taps can't overwrite each other. */
+export async function togglePostedTo(form: FormData) {
+  const user = await requireUser();
+  const id = str(form.get("id")), platform = str(form.get("platform"));
+  if (!POST_TO.includes(platform)) return;
+  if (form.get("on") === "1") {
+    await db.$executeRaw`UPDATE "ContentItem" SET "postedTo" = array_append(array_remove("postedTo", ${platform}), ${platform}) WHERE "id" = ${id} AND "userId" = ${user.id}`;
+  } else {
+    await db.$executeRaw`UPDATE "ContentItem" SET "postedTo" = array_remove("postedTo", ${platform}) WHERE "id" = ${id} AND "userId" = ${user.id}`;
+  }
   revalidatePath("/", "layout");
 }
 

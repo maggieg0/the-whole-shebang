@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { AREAS } from "@/lib/registry";
 import { LISTS } from "@/lib/lists";
 import { Empty, PageHeader } from "@/components/ui";
-import { quickAdd, sortInbox } from "./actions";
+import { quickAdd, deleteInbox, sortInbox } from "./actions";
 
 export const metadata = { title: "Inbox" };
 
@@ -39,7 +39,7 @@ export default async function InboxPage() {
                   </select>
                   <QuickDate compact label="Due date, for to-dos and errands" />
                   <button className="btn-soft">Move</button>
-                  <button name="dest" value="delete" formNoValidate className="btn-ghost ml-auto text-xs text-taupe">Delete</button>
+                  <button formAction={deleteInbox} formNoValidate className="btn-ghost ml-auto text-xs text-taupe">Delete</button>
                   <span className="w-full text-[11px] text-taupe">Added {i.createdAt.toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}</span>
                 </div>
               </form>

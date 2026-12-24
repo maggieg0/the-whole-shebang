@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { CONTENT_STAGES, contentStage } from "@/lib/content";
 import { addDays, addMonths, dateInput, monthLabel, parseDate, startOfMonth, today } from "@/lib/format";
 import { PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Content Calendar" };
-
-const TONE: Record<string, string> = {
-  IDEA: "bg-linen text-mocha", DRAFTING: "bg-champagne text-mocha", READY: "bg-mist text-olive", SCHEDULED: "bg-blush text-burgundy", POSTED: "bg-eucalyptus text-linen",
-};
 
 export default async function ContentCalendar({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const user = await requireUser();
@@ -30,7 +27,7 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
           <Link className="btn-soft ml-2" href="/content">Pipeline{unscheduled ? ` · ${unscheduled} without a date` : ""}</Link>
         </div>
       </PageHeader>
-      <div className="mb-3 flex flex-wrap gap-2 text-[11px]">{Object.entries(TONE).map(([k, c]) => <span key={k} className={`pill ${c}`}>{k[0] + k.slice(1).toLowerCase()}</span>)}</div>
+      <div className="mb-3 flex flex-wrap gap-2 text-[11px]">{CONTENT_STAGES.map((s) => <span key={s.status} className={`pill ${s.tone}`}>{s.label}</span>)}</div>
       <div className="card overflow-x-auto">
         <div className="grid min-w-[760px] grid-cols-7">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d} className="eyebrow border-b border-line px-2 py-2">{d}</div>)}
@@ -40,7 +37,7 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
             return (
               <div key={key(d)} className={`min-h-28 border-b border-r border-line p-1.5 ${out ? "bg-linen/50" : ""} ${key(d) === key(t) ? "bg-mist/40" : ""}`}>
                 <div className={`num mb-1 text-xs ${out ? "text-oat" : "text-mocha"}`}>{d.getUTCDate()}</div>
-                <div className="space-y-1">{list.map((i) => <Link key={i.id} href="/content" title={`${i.title} · ${i.platform ?? ""} · ${i.status}`} className={`block truncate rounded px-1.5 py-0.5 text-[11px] ${TONE[i.status]}`}>{i.platform ? `${i.platform.slice(0, 2).toUpperCase()} · ` : ""}{i.title}</Link>)}</div>
+                <div className="space-y-1">{list.map((i) => <Link key={i.id} href="/content" title={`${i.title} · ${i.platform ?? ""} · ${contentStage(i.status).label}`} className={`block truncate rounded px-1.5 py-0.5 text-[11px] ${contentStage(i.status).tone}`}>{i.platform ? `${i.platform.slice(0, 2).toUpperCase()} · ` : ""}{i.title}</Link>)}</div>
               </div>
             );
           })}

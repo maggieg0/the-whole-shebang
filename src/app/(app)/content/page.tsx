@@ -1,61 +1,46 @@
+import Link from "next/link";
 import type { ContentItem } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { dateInput, shortDate } from "@/lib/format";
-import { AddPanel, Field, PageHeader } from "@/components/ui";
+import { CONTENT_STAGES, inArchive, POST_TO } from "@/lib/content";
+import { shortDate } from "@/lib/format";
+import { PostedChecklist } from "@/components/PostedChecklist";
+import { ContentFields, PlatformOptions } from "@/components/ContentFields";
+import { AddPanel, PageHeader } from "@/components/ui";
 import { addContent, deleteContent, moveContent, updateContent } from "./actions";
 
 export const metadata = { title: "Content" };
 
-const COLUMNS = [
-  { status: "IDEA", label: "Ideas" },
-  { status: "DRAFTING", label: "Drafting" },
-  { status: "READY", label: "Ready" },
-  { status: "SCHEDULED", label: "Scheduled" },
-  { status: "POSTED", label: "Posted" },
-] as const;
-
-const PLATFORMS = ["Instagram", "TikTok", "YouTube", "Pinterest", "Facebook", "LTK", "ShopMy", "Amazon Storefront", "Blog", "Newsletter", "All platforms"];
-
-function ContentFields({ item, compact }: { item?: ContentItem; compact?: boolean }) {
-  const span = (n: 2 | 6) => (compact ? "" : n === 2 ? "sm:col-span-2" : "sm:col-span-6");
-  return (
-    <div className={compact ? "grid gap-3" : "grid gap-3 sm:grid-cols-6"}>
-      <Field label="Title / idea" className={span(6)}>
-        <input className="input" name="title" required defaultValue={item?.title} placeholder="e.g. Day-in-my-life reel" />
-      </Field>
-      <Field label="Platform" className={span(2)}>
-        <input className="input" name="platform" list="platforms" defaultValue={item?.platform ?? ""} />
-      </Field>
-      <Field label="Stage" className={span(2)}>
-        <select className="input" name="status" defaultValue={item?.status ?? "IDEA"}>
-          {COLUMNS.map((c) => <option key={c.status} value={c.status}>{c.label}</option>)}
-        </select>
-      </Field>
-      <Field label="Post date" className={span(2)}>
-        <input className="input" type="date" name="publishDate" defaultValue={dateInput(item?.publishDate)} />
-      </Field>
-      <Field label="Link (draft or live post)" className={span(6)}>
-        <input className="input" name="link" type="url" defaultValue={item?.link ?? ""} placeholder="https://" />
-      </Field>
-      <Field label="Notes, caption, hashtags" className={span(6)}>
-        <textarea className="input" name="notes" rows={3} defaultValue={item?.notes ?? ""} />
-      </Field>
-    </div>
-  );
-}
-
-export default async function ContentPage() {
+export default async function ContentPage({ searchParams }: { searchParams: Promise<{ posted?: string }> }) {
   const user = await requireUser();
   const items = await db.contentItem.findMany({
     where: { userId: user.id },
     orderBy: [{ publishDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }],
   });
 
+  const archived = items.filter(inArchive).length;
+  const { posted } = await searchParams;
+  const justPosted = items.find((i) => i.id === posted && i.status === "POSTED");
+  const checked = (i: ContentItem) => POST_TO.filter((p) => i.postedTo.includes(p)).length;
+
   return (
     <>
-      <PageHeader eyebrow="Consumer Core" title="Content Ideas & Pipeline" subtitle="Move ideas along until they're posted" />
-      <datalist id="platforms">{PLATFORMS.map((p) => <option key={p} value={p} />)}</datalist>
+      <PageHeader eyebrow="Consumer Core" title="Content Ideas & Pipeline" subtitle="Move ideas along until they're posted everywhere">
+        <Link href="/content/archive" className="btn-soft">The Archive{archived ? ` · ${archived}` : ""}</Link>
+      </PageHeader>
+      <PlatformOptions />
+      {justPosted && (
+        <section className="card mb-5 p-4">
+          <div className="mb-3 flex items-start justify-between gap-3">
+            <div>
+              <h2 className="serif text-xl font-medium text-espresso">{inArchive(justPosted) ? "Posted everywhere" : "Where is it posted?"}</h2>
+              <p className="text-sm text-mocha">{justPosted.title} · {checked(justPosted)} of {POST_TO.length} checked off{inArchive(justPosted) && <> · <Link href="/content/archive" className="link">now in The Archive</Link></>}</p>
+            </div>
+            <Link href="/content" className="btn-soft shrink-0">Close</Link>
+          </div>
+          <PostedChecklist item={justPosted} wide />
+        </section>
+      )}
       <AddPanel label="Add content" open={items.length === 0}>
         <form action={addContent} className="space-y-3">
           <ContentFields />
@@ -64,8 +49,8 @@ export default async function ContentPage() {
       </AddPanel>
 
       <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
-        {COLUMNS.map((col) => {
-          const list = items.filter((i) => i.status === col.status);
+        {CONTENT_STAGES.map((col) => {
+          const list = items.filter((i) => i.status === col.status && !inArchive(i));
           return (
             <section key={col.status} className="w-64 shrink-0 snap-start rounded-2xl bg-champagne/40 p-2 lg:w-auto">
               <h2 className="mb-2 flex justify-between px-2 pt-1 text-xs font-semibold text-mocha">
@@ -73,7 +58,8 @@ export default async function ContentPage() {
               </h2>
               <div className="space-y-2">
                 {list.map((item) => (
-                  <details key={item.id} className="card p-3">
+                  <div key={item.id} className="card p-3">
+                  <details>
                     <summary className="cursor-pointer list-none">
                       <div className="text-sm font-medium">{item.title}</div>
                       <div className="mt-1 flex flex-wrap gap-1 text-xs text-mocha">
@@ -82,10 +68,10 @@ export default async function ContentPage() {
                       </div>
                     </summary>
                     <div className="mt-3 space-y-3 border-t border-line pt-3">
-                      <form action={moveContent} className="flex flex-wrap gap-1">
+                      <form className="flex flex-wrap gap-1">
                         <input type="hidden" name="id" value={item.id} />
-                        {COLUMNS.filter((c) => c.status !== item.status).map((c) => (
-                          <button key={c.status} name="status" value={c.status} className="pill bg-champagne/60 hover:bg-champagne">
+                        {CONTENT_STAGES.filter((c) => c.status !== item.status).map((c) => (
+                          <button key={c.status} formAction={moveContent.bind(null, c.status)} className="pill bg-champagne/60 hover:bg-champagne">
                             Move to {c.label}
                           </button>
                         ))}
@@ -105,6 +91,13 @@ export default async function ContentPage() {
                       </form>
                     </div>
                   </details>
+                  {item.status === "POSTED" && (
+                    <div className="mt-2 border-t border-line pt-2">
+                      <div className="mb-1 text-xs text-mocha">Posted to {checked(item)} of {POST_TO.length}</div>
+                      <PostedChecklist item={item} />
+                    </div>
+                  )}
+                  </div>
                 ))}
               </div>
             </section>

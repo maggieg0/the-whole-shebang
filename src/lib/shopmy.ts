@@ -3,7 +3,7 @@ import type { Prisma, ShopMyCode, ShopMySpotlight } from "@prisma/client";
 import { db } from "./db";
 import type { Alert } from "./alerts";
 import type { CodeInWeek, Notice, SpotlightInWeek } from "./connect/shopmy-parse";
-import { addDays, shortDate, today, TZ } from "./format";
+import { addDays, parseDate, shortDate, today, TZ } from "./format";
 import { getCard, putCard } from "./infocard";
 
 type Tx = Prisma.TransactionClient;
@@ -38,7 +38,7 @@ export function sameBrand(a: string, b: string) {
 
 const ideaTitle = (c: Pick<ShopMyCode, "brand" | "code" | "offer">) => `Share my ${c.brand} code: ${c.code}${c.offer ? ` (${c.offer})` : ""}`;
 const ideaNotes = (c: Pick<ShopMyCode, "code" | "offer" | "previousOffer" | "site">, changed: boolean) =>
-  `${changed ? `This code changed from ${c.previousOffer} to ${c.offer}.` : "A discount code to share with your audience."}${c.site ? ` Use it at ${c.site}.` : ""}`;
+  `${changed ? `This code changed from ${c.previousOffer} to ${c.offer}.` : "A discount code to share with your audience."}${c.offer ? "" : " Check the discount in ShopMy before you post."}${c.site ? ` Use it at ${c.site}.` : ""}`;
 
 /** Puts a code in the pipeline's Ideas. An idea for it that's still untouched gets the new details instead of a twin. */
 export async function addCodeIdea(tx: Tx, c: ShopMyCode, before?: ShopMyCode) {
@@ -53,25 +53,28 @@ export async function addCodeIdea(tx: Tx, c: ShopMyCode, before?: ShopMyCode) {
   await tx.shopMyCode.update({ where: { id: c.id }, data: { contentId: item.id } });
 }
 
-/** Records a code as given or still running. Returns its row. */
-export async function saveCode(tx: Tx, userId: string, c: { code: string; brand: string; site?: string | null; offer: string | null; at: Date; weekStart?: Date }, quiet: boolean): Promise<ShopMyCode> {
+export const isExpired = (c: Pick<ShopMyCode, "endsAt">) => !!c.endsAt && c.endsAt < today();
+
+/** Records a code as given or still running. Returns its row. Leave the offer out when it isn't certain: a known one is kept. */
+export async function saveCode(tx: Tx, userId: string, c: { code: string; brand: string; site?: string | null; offer: string | null; endsAt?: Date | null; at: Date; weekStart?: Date }, quiet: boolean): Promise<ShopMyCode> {
   const same = await tx.shopMyCode.findMany({ where: { userId, code: { equals: c.code, mode: "insensitive" } }, orderBy: { createdAt: "asc" } });
-  const before = same.find((x) => sameBrand(x.brand, c.brand) || (x.site && sameBrand(x.site, c.brand)));
+  const before = same.find((x) => sameBrand(x.brand, c.brand) || (x.site && sameBrand(x.site, c.brand)) || (x.site && c.site && sameBrand(x.site, c.site)));
   if (!before) {
-    const row = await tx.shopMyCode.create({ data: { userId, code: c.code, brand: c.brand, site: c.site ?? null, offer: c.offer, changedAt: c.at, change: quiet ? null : "NEW" } });
+    const row = await tx.shopMyCode.create({ data: { userId, code: c.code, brand: c.brand, site: c.site ?? null, offer: c.offer, endsAt: c.endsAt, changedAt: c.at, change: quiet ? null : "NEW" } });
     if (!quiet) await addCodeIdea(tx, row);
     return row;
   }
   // The week's email can still list a code that ended partway through that week.
   if (!before.active && c.weekStart && c.weekStart <= before.changedAt) return before;
-  const back = !before.active;
+  const back = !before.active || (!c.weekStart && isExpired(before));
   const changed = !back && !!c.offer && !!before.offer && c.offer.toLowerCase() !== before.offer.toLowerCase();
   const row = await tx.shopMyCode.update({
     where: { id: before.id },
     data: {
+      ...(c.endsAt || (back && !c.weekStart) ? { endsAt: c.endsAt ?? null } : {}),
       active: true, offer: c.offer ?? before.offer, site: before.site ?? c.site,
-      ...(before.brand === before.site && !c.site ? { brand: c.brand } : {}), // swap the website for the brand's name once it's known
-      ...(changed ? { previousOffer: before.offer } : {}),
+      ...(before.brand === before.site && c.brand !== c.site ? { brand: c.brand } : {}), // swap the website for the brand's name once it's known
+      ...(changed ? { previousOffer: quiet ? null : before.offer } : {}),
       ...(back || changed ? { changedAt: c.at, change: quiet ? null : back ? "NEW" : "CHANGED" } : {}),
     },
   });
@@ -90,7 +93,8 @@ type Week = { start: Date; end: Date; at: Date; day: Date; codes: CodeInWeek[]; 
 
 export async function applyWeek(tx: Tx, userId: string, w: Week, quiet: boolean) {
   for (const c of w.codes) {
-    const row = await saveCode(tx, userId, { code: c.code, brand: c.site, site: c.site, offer: c.offer, at: w.at, weekStart: w.start }, quiet);
+    // The recap's percentage isn't reliably the code's own discount (it has shown nearly double), so only its orders count here.
+    const row = await saveCode(tx, userId, { code: c.code, brand: c.site, site: c.site, offer: null, at: w.at, weekStart: w.start }, quiet);
     if (row.weekEnd && row.weekEnd >= w.end) continue; // this week is already counted
     await tx.shopMyCode.update({ where: { id: row.id }, data: { orders: { increment: c.orders }, earnedCents: { increment: c.earnedCents }, weekEnd: w.end } });
   }
@@ -159,19 +163,22 @@ export function spotlightRuns(rows: ShopMySpotlight[], lastWeekEnd: Date | null)
 
 export async function shopMyAlerts(userId: string): Promise<Alert[]> {
   const from = addDays(today(), -ALERT_DAYS);
-  const [codes, emails, spotlights] = await Promise.all([
+  const [ending, codes, emails, spotlights] = await Promise.all([
+    db.shopMyCode.findMany({ where: { userId, active: true, endsAt: { gte: today(), lte: addDays(today(), 7) } } }),
     db.shopMyCode.findMany({ where: { userId, change: { not: null }, changedAt: { gte: from } } }),
     db.shopMyEmail.findMany({ where: { userId, open: true, at: { gte: from } } }),
     db.shopMySpotlight.findMany({ where: { userId, isNew: true, weekEnd: { gte: from } } }),
   ]);
-  if (!codes.length && !emails.length && !spotlights.length) return [];
+  if (!ending.length && !codes.length && !emails.length && !spotlights.length) return [];
   const [ideas, gifts] = await Promise.all([
     db.contentItem.findMany({ where: { userId, status: "IDEA", id: { in: codes.flatMap((c) => c.contentId ?? []) } }, select: { id: true } }),
     db.brandGift.findMany({ where: { userId, id: { in: emails.flatMap((e) => e.refId ?? []) } }, select: { id: true, stage: true } }),
   ]);
   const out: Alert[] = [];
   const add = (a: Omit<Alert, "kind" | "href"> & Partial<Alert>) => out.push({ kind: "ShopMy", href: "/shopmy", ...a });
+  for (const c of ending) add({ id: `ends-${c.id}`, level: "soon", title: `Code ending: ${c.brand}`, detail: `${c.code}${c.offer ? `, ${c.offer}` : ""}. Last day is ${shortDate(c.endsAt).replace(/^To/, "to")}.`, date: c.endsAt });
   for (const c of codes) {
+    if (c.change !== "REMOVED" && isExpired(c)) continue;
     const date = localDay(c.changedAt), what = `${c.code}${c.offer ? `, ${c.offer}` : ""}`;
     if (c.change === "REMOVED") add({ id: `code-${c.id}`, level: "soon", title: `Code ended: ${c.brand}`, detail: `${c.code} no longer works, so don't share it`, date });
     // Filming, scheduling or deleting its idea settles it.
@@ -185,4 +192,20 @@ export async function shopMyAlerts(userId: string): Promise<Alert[]> {
     if (e.kind === "GIFT_SHIPPED" && stage === "SHIPPED") add({ id: `shopmy-${e.id}`, kind: "Gifting", level: "info", title: `Gift on the way: ${e.brand}`, detail: `Shipped ${shortDate(date).replace(/^[TY](?=o|e)/, (x) => x.toLowerCase())}`, date });
   }
   return out;
+}
+
+export type PastedCode = { brand: string; code: string; offer: string | null; site: string | null; endsAt: Date | null };
+
+/** One code per line: Brand | Code | Discount | Website | Last day. Only the first two are needed. */
+export function parseCodes(text: string): PastedCode[] {
+  return text.split(/\r?\n/).flatMap((line) => {
+    const [brand, code, offer, site, ends] = line.split(line.includes("\t") ? "\t" : "|").map((x) => x.trim());
+    if (!brand || !code || /^brand$/i.test(brand)) return [];
+    const d = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(ends ?? "");
+    return [{
+      brand, code: code.replace(/\s/g, ""), offer: offer ? (/^\d+(\.\d+)?%?$/.test(offer) ? `${offer.replace("%", "")}% off` : offer) : null,
+      site: site ? site.toLowerCase().replace(/^(https?:\/\/)?(www\.)?/, "").replace(/\/.*$/, "") : null,
+      endsAt: d ? new Date(Date.UTC(+d[3], +d[1] - 1, +d[2])) : parseDate(ends ?? null),
+    }];
+  });
 }

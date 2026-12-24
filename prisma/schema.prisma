@@ -430,6 +430,7 @@ model ShopMyCode {
   site          String?
   offer         String? // "15% off"
   previousOffer String?
+  endsAt        DateTime? // the last day it works, when that's known
   active        Boolean   @default(true)
   change        String? // NEW, CHANGED or REMOVED until it's dealt with
   changedAt     DateTime

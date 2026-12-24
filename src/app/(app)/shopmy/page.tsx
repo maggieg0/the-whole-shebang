@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { after } from "next/server";
+import type { ShopMyEmail } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { dateInput, money, shortDate, today } from "@/lib/format";
@@ -16,6 +17,17 @@ export const metadata = { title: "ShopMy" };
 const EVENTS: Record<string, string> = { SPOTLIGHT: "Spotlight request", GIFT_OFFER: "Gift offer", GIFT_SHIPPED: "Gift shipped" };
 const count = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
 
+const SHOWN = 6;
+
+function EventRow({ e }: { e: ShopMyEmail }) {
+  return (
+    <li className="flex items-baseline gap-3 px-4 py-2.5 text-sm">
+      <span className="min-w-0 flex-1"><span className="block text-espresso">{EVENTS[e.kind]}{e.brand ? `: ${e.brand}` : ""}</span>{e.detail && <span className="block text-xs text-mocha">{e.detail}</span>}</span>
+      <span className="text-xs text-mocha">{shortDate(localDay(e.at))}</span>
+    </li>
+  );
+}
+
 export default async function ShopMyPage() {
   const user = await requireUser();
   const userId = user.id;
@@ -23,7 +35,7 @@ export default async function ShopMyPage() {
     db.shopMyCode.findMany({ where: { userId }, orderBy: [{ earnedCents: "desc" }, { changedAt: "desc" }] }),
     db.shopMySpotlight.findMany({ where: { userId } }),
     db.creatorWeek.findMany({ where: { userId, source: "ShopMy" }, orderBy: { end: "desc" }, take: 1 }),
-    db.shopMyEmail.findMany({ where: { userId, kind: { in: Object.keys(EVENTS) } }, orderBy: { at: "desc" }, take: 6 }),
+    db.shopMyEmail.findMany({ where: { userId, kind: { in: Object.keys(EVENTS) } }, orderBy: { at: "desc" } }),
     shopMyAlerts(userId),
     getCard(userId, SHOPMY_CARD),
     db.mailAccount.count({ where: { userId, provider: "GOOGLE" } }),
@@ -33,6 +45,7 @@ export default async function ShopMyPage() {
   const week = weeks[0];
   const runs = spotlightRuns(rows, week?.end ?? null);
   const live = runs.filter((r) => r.live), past = runs.filter((r) => !r.live);
+  const newest = events[0];
   const active = codes.filter((c) => c.active), ended = codes.filter((c) => !c.active);
 
   return (
@@ -43,7 +56,12 @@ export default async function ShopMyPage() {
       {!google && <Empty>Connect the Gmail that gets your ShopMy emails on <Link href="/connections" className="link">Email & Calendars</Link> and this page fills itself in.</Empty>}
       {status.problem && <p className="mb-4 rounded-xl bg-blush/60 px-4 py-3 text-sm text-burgundy">{status.problem}</p>}
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-6">
+        <a href="#requests" className="card col-span-2 block p-4 transition hover:border-dusty">
+          <div className="eyebrow">Latest request or gift</div>
+          <div className="serif mt-1 truncate text-2xl font-medium text-espresso">{newest ? newest.brand ?? EVENTS[newest.kind] : "None yet"}</div>
+          {newest && <div className="mt-0.5 truncate text-xs text-mocha">{[newest.brand && EVENTS[newest.kind], newest.detail, shortDate(localDay(newest.at))].filter(Boolean).join(" · ")}</div>}
+        </a>
         <Kpi label="Spotlights live" value={String(live.length)} sub={runs.length ? `${runs.length} so far` : undefined} />
         <Kpi label="Codes to share" value={String(active.length)} />
         <Kpi label="Earned from codes" value={money(codes.reduce((s, c) => s + c.earnedCents, 0))} sub="in the emails read" />
@@ -87,19 +105,20 @@ export default async function ShopMyPage() {
           <p className="mt-3 text-[11px] text-taupe">Numbers update with ShopMy's weekly email.</p>
         </Card>
 
-        <Card title="Requests and gifts" action={<a href={SHOPMY_LINKS.gifting} target="_blank" rel="noreferrer" className="link text-xs">Gifting in ShopMy</a>}>
+        <div id="requests" className="scroll-mt-24"><Card title="Requests and gifts" action={<a href={SHOPMY_LINKS.gifting} target="_blank" rel="noreferrer" className="link text-xs">Gifting in ShopMy</a>}>
           {events.length === 0 ? <p className="text-sm text-mocha">Spotlight requests, gift offers and shipped gifts show here as ShopMy emails you.</p> : (
             <ul className="-mx-4 divide-y divide-line">
-              {events.map((e) => (
-                <li key={e.id} className="flex items-baseline gap-3 px-4 py-2.5 text-sm">
-                  <span className="min-w-0 flex-1"><span className="block text-espresso">{EVENTS[e.kind]}{e.brand ? `: ${e.brand}` : ""}</span>{e.detail && <span className="block text-xs text-mocha">{e.detail}</span>}</span>
-                  <span className="text-xs text-mocha">{shortDate(localDay(e.at))}</span>
-                </li>
-              ))}
+              {events.slice(0, SHOWN).map((e) => <EventRow key={e.id} e={e} />)}
             </ul>
           )}
+          {events.length > SHOWN && (
+            <details className="border-t border-line pt-2 text-sm">
+              <summary className="cursor-pointer text-mocha">Older · {events.length - SHOWN}</summary>
+              <ul className="-mx-4 divide-y divide-line">{events.slice(SHOWN).map((e) => <EventRow key={e.id} e={e} />)}</ul>
+            </details>
+          )}
           <p className="mt-3 text-[11px] text-taupe">New gifts are added to <Link href="/brand-gifts" className="link">Brand Gifting</Link> for you.</p>
-        </Card>
+        </Card></div>
       </div>
 
       <h2 className="serif mb-3 text-2xl text-espresso">Discount codes</h2>

@@ -66,6 +66,14 @@ npm run dev               # http://localhost:3000
 - Money is stored in cents; calendar dates are stored at midnight UTC.
 - Native app later: the data layer is plain Postgres, so an Expo app can be added on top with an API.
 
+## Creator analytics
+
+`/growth` shows followers, engagement, link clicks and money made. Numbers come in three ways:
+
+- **Social numbers:** a scheduled Claude task reads Metricool and posts its report (`{headers, rows}`) to the private link from "Turn on daily updates" (`POST /api/analytics/<secret>`). Metricool's field ids are mapped in `src/lib/analytics.ts`. The app stores only a hash of the link's secret.
+- **ShopMy, LTK, Amazon, Walmart, Linktree:** upload a downloaded CSV or type in the month (`src/lib/creator-earnings.ts`). Uploading the same days again replaces them.
+- **Paid partnerships:** receivables of kind "Brand deal", counted once they're marked paid.
+
 ## Email & calendar connections
 
 `/connections` links Gmail, Outlook (work Microsoft 365) and iCloud. My Day shows a daily brief built from them

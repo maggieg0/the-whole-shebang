@@ -69,7 +69,7 @@ export const AREAS: Area[] = [
         { title: "Series & Long-term Projects", blurb: "The full plan for each one: ideas, what's done and what's left to prepare", href: "/content/series" },
         { title: "Creator To-dos", blurb: "Tasks for the content business", href: "/tasks/consumer" },
         { title: "Content Calendar", blurb: "Drag ideas and gifted videos onto a day, and see what's scheduled and posted", href: "/content/calendar" },
-        { title: "Growth & Streaks", blurb: "Followers on every platform over time, and your posting streaks", href: "/growth" },
+        { title: "Growth & Streaks", blurb: "Followers, engagement, link clicks and money made on every platform, plus your posting streaks", href: "/growth" },
       ] },
       { title: "Platforms", modules: [
         soon("ShopMy", "Collections, clicks and commissions"),

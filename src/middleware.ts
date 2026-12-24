@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/session";
 
-// /kit is the media kit you share with brands (its link has a secret token); /api/cron is protected by CRON_SECRET.
-const PUBLIC = ["/login", "/setup", "/api/health", "/kit", "/api/cron", "/privacy", "/terms"];
+// /kit is the media kit you share with brands (its link has a secret token); /api/cron is protected by CRON_SECRET; /api/analytics by its own secret link.
+const PUBLIC = ["/login", "/setup", "/api/health", "/kit", "/api/cron", "/api/analytics", "/privacy", "/terms"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

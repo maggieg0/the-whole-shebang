@@ -49,6 +49,11 @@ export async function planGiftVideo(userId: string, giftId: string, giftVideo: G
 
 /** Pipeline -> Brand Gifting: call after a content item changes stage. */
 export async function giftFromContent(item: ContentItem) {
+  if (item.status !== "IDEA") {
+    // A bundle carries every package unboxed in it along.
+    await db.brandGift.updateMany({ where: { bundleId: item.id }, data: { unboxing: TO_VIDEO[item.status] } });
+    if (item.status === "POSTED" && item.link) await db.brandGift.updateMany({ where: { bundleId: item.id, unboxingLink: null }, data: { unboxingLink: item.link } });
+  }
   if (!item.giftId || !item.giftVideo) return;
   const v = VIDEOS[item.giftVideo];
   const gift = await db.brandGift.findUnique({ where: { id: item.giftId } });
@@ -65,6 +70,10 @@ export async function contentFromGift(gift: BrandGift, before?: BrandGift) {
     const v = VIDEOS[giftVideo];
     const stage = gift[v.stage];
     if (stage === (before?.[v.stage] ?? "NOT_STARTED")) continue;
+    if (giftVideo === "UNBOXING" && gift.bundleId) { // the bundle is its video, unless it has to be filmed again
+      if (stage === "NOT_STARTED") await db.brandGift.update({ where: { id: gift.id }, data: { bundleId: null } });
+      continue;
+    }
     const status = TO_CONTENT[stage];
     const where = { giftId_giftVideo: { giftId: gift.id, giftVideo } };
     const item = await db.contentItem.findUnique({ where });
@@ -85,8 +94,22 @@ export async function recordVideo(gift: BrandGift, giftVideo: GiftVideo) {
   await contentFromGift(await db.brandGift.update({ where: { id: gift.id }, data: { [stage]: "RECORDED" } }), gift);
 }
 
-/** A deleted video that wasn't posted still has to be filmed, so its package goes back to the to-film list. */
+/** Swaps a package's own unboxing for a bundle video that covers it, and lists the brand in the bundle's notes. */
+export async function bundleUnboxing(item: ContentItem, bundle: ContentItem) {
+  if (!item.giftId || item.giftVideo !== "UNBOXING" || bundle.giftId) return;
+  const gift = await db.brandGift.findUnique({ where: { id: item.giftId } });
+  if (!gift) return;
+  const listed = (bundle.notes ?? "").split("\n").some((line) => line.trim() === gift.brand);
+  await db.$transaction([
+    db.brandGift.update({ where: { id: gift.id }, data: { bundleId: bundle.id, ...(bundle.status === "IDEA" ? {} : { unboxing: TO_VIDEO[bundle.status] }) } }),
+    db.contentItem.delete({ where: { id: item.id } }),
+    ...(listed ? [] : [db.contentItem.update({ where: { id: bundle.id }, data: { notes: [bundle.notes, gift.brand].filter(Boolean).join("\n") } })]),
+  ]);
+}
+
+/** A deleted video that wasn't posted still has to be filmed, so its package goes back to the to-film list. Call before deleting. */
 export async function unfilm(item: ContentItem) {
+  if (item.status !== "POSTED") await db.brandGift.updateMany({ where: { bundleId: item.id }, data: { unboxing: "NOT_STARTED" } });
   if (!item.giftId || !item.giftVideo || item.status === "POSTED") return;
   await db.brandGift.update({ where: { id: item.giftId }, data: { [VIDEOS[item.giftVideo].stage]: "NOT_STARTED" } });
 }

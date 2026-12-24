@@ -5,6 +5,7 @@ import type { ContentStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { CONTENT_STAGES, POST_TO } from "@/lib/content";
+import { ownSeriesId } from "@/lib/series";
 import { optStr, parseDate, str, today } from "@/lib/format";
 
 const STATUSES = CONTENT_STAGES.map((s) => s.status);
@@ -14,7 +15,7 @@ function postDate(status: ContentStatus, date: Date | null) {
   return status === "POSTED" && (!date || date > today()) ? today() : date;
 }
 
-function fields(form: FormData) {
+async function fields(userId: string, form: FormData) {
   const picked = str(form.get("status")) as ContentStatus;
   const status: ContentStatus = STATUSES.includes(picked) ? picked : "IDEA";
   return {
@@ -24,6 +25,7 @@ function fields(form: FormData) {
     publishDate: postDate(status, parseDate(form.get("publishDate"))),
     link: optStr(form.get("link")),
     notes: optStr(form.get("notes")),
+    ...(form.has("seriesId") ? { seriesId: await ownSeriesId(userId, form.get("seriesId")) } : {}),
   };
 }
 
@@ -34,7 +36,7 @@ function askWherePosted(id: string): never {
 
 export async function addContent(form: FormData) {
   const user = await requireUser();
-  const data = fields(form);
+  const data = await fields(user.id, form);
   if (!data.title) return;
   const item = await db.contentItem.create({ data: { ...data, userId: user.id } });
   revalidatePath("/", "layout");
@@ -43,7 +45,7 @@ export async function addContent(form: FormData) {
 
 export async function updateContent(form: FormData) {
   const user = await requireUser();
-  const data = fields(form);
+  const data = await fields(user.id, form);
   if (!data.title) return;
   const id = str(form.get("id"));
   const before = await db.contentItem.findFirst({ where: { id, userId: user.id }, select: { status: true } });

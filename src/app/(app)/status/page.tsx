@@ -19,6 +19,7 @@ export default async function StatusPage() {
   const counts = dbOk ? await Promise.all([
     ["To-dos & routines", db.task.count({ where: { userId: user.id } })],
     ["Content", db.contentItem.count({ where: { userId: user.id } })],
+    ["Series & projects", db.series.count({ where: { userId: user.id } })],
     ["Clients", db.client.count({ where: { userId: user.id } })],
     ["Bills", db.bill.count({ where: { userId: user.id } })],
     ["Spending entries", db.transaction.count({ where: { userId: user.id } })],

@@ -7,7 +7,7 @@ import { FileChips, Files } from "./Files";
 import { SubtaskCount, Subtasks } from "./Subtasks";
 import { hasSubtasks } from "@/lib/subtasks";
 
-export function TaskRow({ task, showArea }: { task: Task; showArea?: boolean }) {
+export function TaskRow({ task, showArea }: { task: Task & { series?: { title: string } | null }; showArea?: boolean }) {
   const overdue = !task.done && task.dueDate && task.dueDate < today();
   const dueToday = !task.done && task.dueDate && task.dueDate.getTime() === today().getTime();
   const subs = hasSubtasks(task.area);
@@ -33,6 +33,7 @@ export function TaskRow({ task, showArea }: { task: Task; showArea?: boolean }) 
             </span>
             <span className="mt-0.5 flex flex-wrap gap-2 text-xs text-mocha">
               {showArea && <span className="pill bg-champagne/70 text-mocha">{areaByTask(task.area).title}</span>}
+              {task.series && <span className="pill bg-blush text-burgundy">{task.series.title}</span>}
               {subs && <SubtaskCount taskId={task.id} />}
               {task.assignedBy && <span className="pill bg-mist text-olive">From {task.assignedBy}</span>}
               {task.dueDate && (

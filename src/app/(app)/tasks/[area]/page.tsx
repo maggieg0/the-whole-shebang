@@ -34,9 +34,10 @@ export default async function TasksPage({ params, searchParams }: { params: Prom
   const [open, done] = await Promise.all([
     db.task.findMany({
       where: { userId: user.id, area: area.taskArea, done: false, ...(by ? { assignedBy: { equals: by, mode: "insensitive" as const } } : {}) },
+      include: { series: { select: { title: true } } },
       orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "asc" }, { createdAt: "asc" }],
     }),
-    db.task.findMany({ where: { userId: user.id, area: area.taskArea, done: true, ...(by ? { assignedBy: { equals: by, mode: "insensitive" as const } } : {}) }, orderBy: { doneAt: "desc" }, take: 30 }),
+    db.task.findMany({ where: { userId: user.id, area: area.taskArea, done: true, ...(by ? { assignedBy: { equals: by, mode: "insensitive" as const } } : {}) }, include: { series: { select: { title: true } } }, orderBy: { doneAt: "desc" }, take: 30 }),
   ]);
   const assigners = await db.task.findMany({ where: { userId: user.id, area: area.taskArea, assignedBy: { not: null } }, distinct: ["assignedBy"], select: { assignedBy: true } });
   const names = [...new Set(["Wendell", ...assigners.map((x) => x.assignedBy!)])];
@@ -83,6 +84,7 @@ export default async function TasksPage({ params, searchParams }: { params: Prom
           <form action={clearDone} className="mt-2">
             <input type="hidden" name="area" value={area.taskArea} />
             <button className="btn-danger">Clear done items</button>
+            {done.some((t) => t.seriesId) && <span className="ml-2 text-xs text-taupe">Ones from a series or project stay, as its history.</span>}
           </form>
         </details>
       )}

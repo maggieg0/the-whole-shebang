@@ -5,7 +5,7 @@ import { Field } from "./ui";
 
 const PLATFORMS = ["Instagram", "TikTok", "YouTube", "Pinterest", "Facebook", "LTK", "ShopMy", "Amazon Storefront", "Blog", "Newsletter", "All platforms"];
 
-export function ContentFields({ item, compact }: { item?: ContentItem; compact?: boolean }) {
+export function ContentFields({ item, compact, series }: { item?: ContentItem; compact?: boolean; series?: { id: string; title: string }[] }) {
   const span = (n: 2 | 6) => (compact ? "" : n === 2 ? "sm:col-span-2" : "sm:col-span-6");
   return (
     <div className={compact ? "grid gap-3" : "grid gap-3 sm:grid-cols-6"}>
@@ -23,6 +23,14 @@ export function ContentFields({ item, compact }: { item?: ContentItem; compact?:
       <Field label="Post date" className={span(2)}>
         <input className="input" type="date" name="publishDate" defaultValue={dateInput(item?.publishDate)} />
       </Field>
+      {!!series?.length && (
+        <Field label="Series or project" className={span(6)}>
+          <select className="input" name="seriesId" defaultValue={item?.seriesId ?? ""}>
+            <option value="">None</option>
+            {series.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+          </select>
+        </Field>
+      )}
       <Field label="Link (draft or live post)" className={span(6)}>
         <input className="input" name="link" type="url" defaultValue={item?.link ?? ""} placeholder="https://" />
       </Field>

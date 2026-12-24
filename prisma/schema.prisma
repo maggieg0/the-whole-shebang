@@ -27,6 +27,7 @@ model User {
 
   tasks        Task[]
   content      ContentItem[]
+  series       Series[]
   categories   BudgetCategory[]
   transactions Transaction[]
   bills        Bill[]
@@ -95,8 +96,11 @@ model Task {
   doneAt    DateTime?
   createdAt DateTime  @default(now())
   subtasks  Subtask[]
+  seriesId  String? // prep for a content series or long-term project
+  series    Series?   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
 
   @@index([userId, area, done])
+  @@index([seriesId])
 }
 
 /// A step inside a to-do (turned on per area in src/lib/subtasks.ts).
@@ -132,7 +136,45 @@ model ContentItem {
   publishDate DateTime?
   link        String?
   notes       String?
+  seriesId    String? // the series or long-term project it belongs to
+  series      Series?       @relation(fields: [seriesId], references: [id], onDelete: SetNull)
   createdAt   DateTime      @default(now())
+
+  @@index([userId, status])
+  @@index([seriesId])
+}
+
+enum SeriesKind {
+  SERIES
+  PROJECT
+}
+
+enum SeriesStatus {
+  PLANNING
+  ACTIVE
+  PAUSED
+  DONE
+}
+
+/// A content series or long-term project: its ideas and pieces are ContentItems, its prep is Tasks.
+model Series {
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       SeriesKind    @default(SERIES)
+  status     SeriesStatus  @default(PLANNING)
+  title      String
+  outline    String? // the short version, shown under the pipeline
+  goal       String?
+  cadence    String? // how often, or how many parts
+  platform   String?
+  startDate  DateTime?
+  targetDate DateTime?
+  link       String?
+  notes      String? // brainstorm, hooks, shot list, people, budget…
+  createdAt  DateTime      @default(now())
+  content    ContentItem[]
+  tasks      Task[]
 
   @@index([userId, status])
 }

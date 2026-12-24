@@ -19,7 +19,7 @@ export async function searchAll(userId: string, q: string): Promise<Hit[]> {
   if (!words.length) return [];
   const like = (fields: string[]) => ({ AND: words.map((w) => ({ OR: fields.map((f) => ({ [f]: { contains: w, mode: "insensitive" as const } })) })) });
   const take = 12;
-  const [tasks, notes, items, inventory, contacts, clients, content, bills, txns, journal, symptoms, gifts, policies, inbox, outfits, accounts, brandGifts, errands, sales] = await Promise.all([
+  const [tasks, notes, items, inventory, contacts, clients, content, bills, txns, journal, symptoms, gifts, policies, inbox, outfits, accounts, brandGifts, errands, sales, series] = await Promise.all([
     db.task.findMany({ where: { userId, ...like(["title", "notes"]) }, take, orderBy: { done: "asc" } }),
     db.note.findMany({ where: { userId, ...like(["title", "body"]) }, take }),
     db.listItem.findMany({ where: { userId, ...like(["title", "category", "notes", "extra"]) }, take: 20 }),
@@ -39,6 +39,7 @@ export async function searchAll(userId: string, q: string): Promise<Hit[]> {
     db.brandGift.findMany({ where: { userId, ...like(["brand", "items", "tracking", "notes"]) }, take }),
     db.errand.findMany({ where: { userId, ...like(["title", "place", "notes"]) }, take, orderBy: { done: "asc" } }),
     db.sale.findMany({ where: { userId, ...like(["item", "platform", "buyer", "notes", "ref", "brand"]) }, take }),
+    db.series.findMany({ where: { userId, ...like(["title", "outline", "goal", "platform", "notes"]) }, take }),
   ]);
   const pages = [...AREAS.flatMap((a) => a.groups.flatMap((g) => g.modules.filter((m) => m.href).map((m) => ({ title: m.title, blurb: m.blurb, href: m.href! })))), ...HUBS.map((h) => ({ title: h.title, blurb: "", href: h.href })), ...ADMIN.map((h) => ({ title: h.title, blurb: "", href: h.href }))]
     .filter((p, i, arr) => arr.findIndex((x) => x.href === p.href) === i)
@@ -53,6 +54,7 @@ export async function searchAll(userId: string, q: string): Promise<Hit[]> {
     ...contacts.map((c) => ({ group: c.group === "Brands" ? "Brand contacts" : "People", title: c.name, detail: [c.company ?? c.relation, c.phone, c.email].filter(Boolean).join(" · "), href: c.group === "Brands" ? `/brand-contacts?q=${encodeURIComponent(c.name)}` : `/people?q=${encodeURIComponent(c.name)}` })),
     ...clients.map((c) => ({ group: "Clients", title: c.name, detail: c.status.toLowerCase(), href: `/clients/${c.id}` })),
     ...content.map((c) => ({ group: "Content", title: c.title, detail: [c.platform, c.status.toLowerCase(), c.publishDate && shortDate(c.publishDate)].filter(Boolean).join(" · "), href: "/content" })),
+    ...series.map((s) => ({ group: "Series & projects", title: s.title, detail: s.outline?.slice(0, 100) ?? undefined, href: `/content/series/${s.id}` })),
     ...bills.map((b) => ({ group: b.subscription ? "Subscriptions" : "Bills", title: b.name, detail: `${money(b.amountCents)} · next ${shortDate(b.dueDate)}${b.active ? "" : " · cancelled"}`, href: b.subscription ? "/subscriptions" : "/bills" })),
     ...txns.map((t) => ({ group: "Spending", title: t.description, detail: `${money(t.amountCents)} · ${shortDate(t.date)}`, href: "/money" })),
     ...journal.map((j) => ({ group: "Journal", title: j.high ?? j.note ?? j.low ?? j.answer ?? "Entry", detail: shortDate(j.date), href: `/journal?d=${j.date.toISOString().slice(0, 10)}` })),

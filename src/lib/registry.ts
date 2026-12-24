@@ -66,6 +66,7 @@ export const AREAS: Area[] = [
       { title: "Content", modules: [
         { title: "Content Ideas & Pipeline", blurb: "Ideas, videoed, edited & ready, scheduled, posted", href: "/content" },
         { title: "The Archive", blurb: "Everything posted everywhere, by the date it went up", href: "/content/archive" },
+        { title: "Series & Long-term Projects", blurb: "The full plan for each one: ideas, what's done and what's left to prepare", href: "/content/series" },
         { title: "Creator To-dos", blurb: "Tasks for the content business", href: "/tasks/consumer" },
         { title: "Content Calendar", blurb: "Everything planned, scheduled and posted, by day", href: "/content/calendar" },
         { title: "Growth & Streaks", blurb: "Followers on every platform over time, and your posting streaks", href: "/growth" },

@@ -15,6 +15,7 @@ export const statKey = (p: Platform, s: Stat) => `social-${p}-${s}`;
 // Metricool's field ids. Several fields can add up to one of our numbers (likes + comments + shares = engagement).
 const FIELDS: Record<string, string> = {
   IGEV01: "followers-instagram", IGEV05: statKey("instagram", "views"), IGEV38: statKey("instagram", "engagement"),
+  FBEV17: "followers-facebook", FBEV49: statKey("facebook", "views"), FBEV34: statKey("facebook", "engagement"), FBEV03: statKey("facebook", "profile"),
   TKEV07: "followers-tiktok", TKEV12: statKey("tiktok", "views"), TKEV09: statKey("tiktok", "profile"),
   TKEV14: statKey("tiktok", "engagement"), TKEV15: statKey("tiktok", "engagement"),
   PIEV09: "followers-pinterest", PIEV01: statKey("pinterest", "views"), PIEV04: statKey("pinterest", "engagement"), PIEV06: statKey("pinterest", "clicks"),

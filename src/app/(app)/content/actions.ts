@@ -5,7 +5,7 @@ import type { ContentStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { CONTENT_STAGES, POST_TO, postDate } from "@/lib/content";
-import { giftFromContent, planGiftVideo, recordVideo, unfilm } from "@/lib/gift-content";
+import { bundleUnboxing, giftFromContent, planGiftVideo, recordVideo, unfilm } from "@/lib/gift-content";
 import type { BoardRef } from "@/lib/content-board";
 import { ownSeriesId } from "@/lib/series";
 import { optStr, parseDate, str } from "@/lib/format";
@@ -87,6 +87,16 @@ export async function markGiftVideoed(form: FormData) {
   revalidatePath("/", "layout");
 }
 
+/** Several packages unboxed in one video: this one's own unboxing gives way to the bundle. */
+export async function moveToBundle(form: FormData) {
+  const user = await requireUser();
+  const own = (id: string) => db.contentItem.findFirst({ where: { id, userId: user.id } });
+  const [item, bundle] = await Promise.all([own(str(form.get("id"))), own(str(form.get("bundleId")))]);
+  if (!item || !bundle || item.status === "POSTED" || bundle.status === "POSTED") return;
+  await bundleUnboxing(item, bundle);
+  revalidatePath("/", "layout");
+}
+
 /** Check a platform on or off. One statement, so quick taps can't overwrite each other. */
 export async function togglePostedTo(form: FormData) {
   const user = await requireUser();
@@ -104,7 +114,7 @@ export async function deleteContent(form: FormData) {
   const user = await requireUser();
   const item = await db.contentItem.findFirst({ where: { id: str(form.get("id")), userId: user.id } });
   if (!item) return;
-  await db.contentItem.delete({ where: { id: item.id } });
   await unfilm(item);
+  await db.contentItem.delete({ where: { id: item.id } });
   revalidatePath("/", "layout");
 }

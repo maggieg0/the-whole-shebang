@@ -49,6 +49,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
   ]);
   const seriesNames = series.map((s) => ({ id: s.id, title: s.title }));
 
+  const bundles = items.filter((i) => !i.giftId && i.status !== "POSTED" && /bundle/i.test(i.title)).map((i) => ({ id: i.id, title: i.title }));
   const ideas = items.filter(isIdea);
   const archived = items.filter(inArchive).length;
   const { posted } = await searchParams;
@@ -68,7 +69,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
             {item.gift?.postBy && item.status !== "POSTED" && <span>Post by {shortDate(item.gift.postBy)}</span>}
           </div>
         </summary>
-        <ContentEditor item={item} series={seriesNames} compact />
+        <ContentEditor item={item} series={seriesNames} bundles={bundles} compact />
       </details>
       {item.status === "POSTED" && (
         <div className="mt-2 border-t border-line pt-2">

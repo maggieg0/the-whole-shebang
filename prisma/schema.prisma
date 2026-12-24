@@ -140,7 +140,8 @@ model ContentItem {
   series      Series?       @relation(fields: [seriesId], references: [id], onDelete: SetNull)
   giftId      String? // set when it's a video for a gifted package
   giftVideo   GiftVideo? // which of the package's two videos it is
-  gift        BrandGift?    @relation(fields: [giftId], references: [id], onDelete: SetNull)
+  gift        BrandGift?    @relation("GiftVideos", fields: [giftId], references: [id], onDelete: SetNull)
+  bundled     BrandGift[]   @relation("UnboxingBundle") // packages whose unboxings are all in this one video
   createdAt   DateTime      @default(now())
 
   @@unique([giftId, giftVideo])
@@ -698,7 +699,9 @@ model BrandGift {
   postBy        DateTime?
   link          String?
   notes         String?
-  content       ContentItem[] // its videos, once they're in the content pipeline
+  content       ContentItem[] @relation("GiftVideos") // its videos, once they're in the content pipeline
+  bundleId      String? // set when it was unboxed in a bundle video instead of its own
+  bundle        ContentItem? @relation("UnboxingBundle", fields: [bundleId], references: [id], onDelete: SetNull)
   createdAt     DateTime   @default(now())
 
   @@index([userId])

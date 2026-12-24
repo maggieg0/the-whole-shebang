@@ -33,14 +33,20 @@ export function parseShopMyEmail(m: { subject: string; html: string; receivedAt:
   const length = (end.getTime() - start.getTime()) / DAY + 1;
   if (length < 1 || length > 7) return null;
 
-  const after = text.slice(range.index + range[0].length, range.index + range[0].length + 1500);
+  // Newer emails put the totals after the dates, older ones ("Your Weekly Performance") before them.
+  const at = range.index + range[0].length;
+  const near = [text.slice(at, at + 1500), text.slice(Math.max(0, range.index - 1500), range.index)];
   const N = "(\\d[\\d,]*)(?![\\d.,]*[km%])", M = "(-? ?\\$ ?-?\\d[\\d,]*(?:\\.\\d+)?)(?![\\d.,]*[km])", GAP = "(?: ?[+-]? ?[\\d.,]+ ?%)?[^$\\d]{0,60}?";
-  const each = new RegExp(`\\bclicks ${N}${GAP}\\borders ${N}${GAP}\\bsales ${M}${GAP}\\bcommissions? ${M}`, "i").exec(after);
-  const rows = each ?? new RegExp(`\\bclicks orders sales commissions? ${N} ${N} ${M} ${M}`, "i").exec(after);
+  const each = (t: string) => new RegExp(`\\bclicks ${N}${GAP}\\borders ${N}${GAP}\\bsales ${M}${GAP}\\bcommissions? ${M}`, "i").exec(t)
+    ?? new RegExp(`\\bclicks orders sales commissions? ${N} ${N} ${M} ${M}`, "i").exec(t);
+  const rows = each(near[0]) ?? each(near[1]);
   if (!rows) return null;
   const week = { start, end, clicks: Number(rows[1].replace(/,/g, "")), orders: Number(rows[2].replace(/,/g, "")), salesCents: cents(rows[3]), commissionCents: cents(rows[4]) };
-  // The subject repeats the commission. If the two disagree, the wrong number was picked up.
-  const said = m.subject.match(/earned (\$ ?[\d,]+(?:\.\d+)?)/i);
-  if (said && Math.abs(cents(said[1]) - week.commissionCents) >= 100) return null;
+  // The headline is everything earned that week. It can be more than the commission (ShopMy adds other earnings to it),
+  // so it wins. If it's less, the wrong number was picked up.
+  const said = m.subject.match(/earned (\$ ?[\d,]+(?:\.\d+)?)/i) ?? near[1].match(/\bearnings (\$ ?[\d,]+(?:\.\d+)?)(?![\d.,]*[km])/i);
+  const extra = said ? cents(said[1]) - week.commissionCents : 0;
+  if (extra <= -100) return null;
+  if (extra >= 100) week.commissionCents += extra;
   return [week.clicks, week.orders, week.salesCents, week.commissionCents].every(Number.isFinite) ? week : null;
 }

@@ -18,7 +18,7 @@ export const metadata = { title: "Content" };
 
 type PipelineItem = Prisma.ContentItemGetPayload<{ include: { gift: { select: { postBy: true } } } }>;
 
-/** One stage of the pipeline. The roomy ones on top lay cards two across and scroll when they get long. */
+/** One stage of the pipeline. Every stage stops at the same height and scrolls inside. The roomy ones on top lay cards two across. */
 function Column({ label, count, className = "", roomy, empty, children }: { label: string; count: number; className?: string; roomy?: boolean; empty?: string; children: React.ReactNode }) {
   return (
     <section className={`min-w-0 rounded-2xl bg-champagne/40 p-2 ${className}`}>
@@ -26,7 +26,7 @@ function Column({ label, count, className = "", roomy, empty, children }: { labe
         {label} <span className="text-taupe">{count}</span>
       </h2>
       {count === 0 && empty ? <p className="px-2 pb-2 text-xs text-taupe">{empty}</p> : (
-        <div className={roomy ? "grid max-h-96 items-start gap-2 overflow-y-auto sm:grid-cols-2 lg:max-h-[32rem]" : "space-y-2"}>{children}</div>
+        <div className={`max-h-96 overflow-y-auto lg:max-h-[32rem] ${roomy ? "grid items-start gap-2 sm:grid-cols-2" : "space-y-2"}`}>{children}</div>
       )}
     </section>
   );

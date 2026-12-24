@@ -3,6 +3,7 @@ import { db } from "./db";
 import { addDays, money, parseDate, shortDate, startOfMonth, today } from "./format";
 import { isPenciled } from "./content";
 import { getCard } from "./infocard";
+import { shopMyAlerts } from "./shopmy";
 import { upcomingService } from "./car";
 import { monthSummary } from "./money";
 import { areaByTask } from "./registry";
@@ -20,7 +21,7 @@ const LIST_ALERT: Record<string, { kind: Alert["kind"]; past: string; soon: stri
 
 export type Alert = {
   id: string;
-  kind: "Task" | "Bill" | "Spending" | "Car" | "Birthday" | "Money in" | "Content" | "Pending" | "Kitchen" | "Review" | "Return" | "Package" | "Renewal" | "Gifting" | "Inbox" | "Reminder" | "Price drop" | "Lease" | "Insurance" | "Errand";
+  kind: "Task" | "Bill" | "Spending" | "Car" | "Birthday" | "Money in" | "Content" | "Pending" | "Kitchen" | "Review" | "Return" | "Package" | "Renewal" | "Gifting" | "Inbox" | "Reminder" | "Price drop" | "Lease" | "Insurance" | "Errand" | "ShopMy";
   level: "urgent" | "soon" | "info";
   title: string;
   detail: string;
@@ -120,6 +121,7 @@ export async function getAlerts(userId: string): Promise<Alert[]> {
       out.push({ id: `gift-ship-${g.id}`, kind: "Gifting", level: "info", title: `${g.brand} package still not delivered`, detail: `Shipped ${shortDate(g.shippedDate)}. Check the tracking or mark it delivered.`, href: "/brand-gifts?v=shipping", date: g.shippedDate });
     }
   }
+  out.push(...(await shopMyAlerts(userId)));
   const rank = { urgent: 0, soon: 1, info: 2 };
   return out.sort((a, b) => rank[a.level] - rank[b.level] || (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0));
 }

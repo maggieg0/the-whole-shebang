@@ -48,7 +48,7 @@ export default async function StatusPage() {
     { name: "Weather", ok: true, detail: `Open-Meteo · ${home}` },
     { name: "Text messages", ok: smsConfigured(), detail: smsConfigured() ? "Twilio connected" : "Add Twilio keys to turn on the morning text" },
   ];
-  const integrations = ["Phone push notifications", "Bank & card feeds", "ShopMy", "LTK", "Amazon Storefront", "Instagram", "TikTok", "Pinterest", "YouTube", "Document storage (Vault)"];
+  const integrations = ["Phone push notifications", "Bank & card feeds", "LTK", "Amazon Storefront", "Instagram", "TikTok", "Pinterest", "YouTube", "Document storage (Vault)"];
 
   return (
     <>

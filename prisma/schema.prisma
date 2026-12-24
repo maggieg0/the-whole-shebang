@@ -29,6 +29,9 @@ model User {
   content      ContentItem[]
   creatorEarnings CreatorEarning[]
   creatorWeeks CreatorWeek[]
+  shopMyEmails ShopMyEmail[]
+  shopMyCodes  ShopMyCode[]
+  shopMySpotlights ShopMySpotlight[]
   series       Series[]
   categories   BudgetCategory[]
   transactions Transaction[]
@@ -398,6 +401,62 @@ model CreatorWeek {
   createdAt       DateTime @default(now())
 
   @@unique([userId, source, start])
+}
+
+/// Every ShopMy email that has been read, so each one counts once.
+model ShopMyEmail {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messageId String
+  kind      String // WEEK, CODE, CODE_REMOVED, SPOTLIGHT, GIFT_OFFER, GIFT_SHIPPED or OTHER
+  brand     String?
+  detail    String?
+  refId     String? // the gift it added or updated
+  open      Boolean  @default(false) // still shows in Notifications
+  at        DateTime // when the email arrived
+  createdAt DateTime @default(now())
+
+  @@unique([userId, messageId])
+}
+
+/// One of your discount codes. The same code can be at many brands, each with its own row.
+model ShopMyCode {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code          String
+  brand         String
+  site          String?
+  offer         String? // "15% off"
+  previousOffer String?
+  active        Boolean   @default(true)
+  change        String? // NEW, CHANGED or REMOVED until it's dealt with
+  changedAt     DateTime
+  orders        Int       @default(0) // added up from the weekly emails
+  earnedCents   Int       @default(0)
+  weekEnd       DateTime? // the last week counted
+  contentId     String? // the content idea made for it
+  createdAt     DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// How a Spotlight (your post run as a brand's ad) did in one weekly email.
+model ShopMySpotlight {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brand       String
+  weekEnd     DateTime
+  daysLive    Int
+  liveSince   DateTime
+  clicks      Int
+  orders      Int
+  earnedCents Int
+  isNew       Boolean  @default(false) // still shows in Notifications
+
+  @@unique([userId, brand, weekEnd, daysLive])
 }
 
 /// One flexible list table powers many simple lists (books, favorite finds, packing lists, recipes…).

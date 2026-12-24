@@ -59,7 +59,7 @@ export default async function Executive() {
     db.bill.findMany({ where: { userId: user.id, active: true, dueDate: { lte: d30 } }, orderBy: { dueDate: "asc" } }),
     db.transaction.aggregate({ where: { userId: user.id, pending: true }, _sum: { amountCents: true }, _count: true }),
     monthSummary(user.id, startOfMonth(t)),
-    db.contentItem.groupBy({ by: ["status"], where: { userId: user.id }, _count: true }),
+    db.contentItem.groupBy({ by: ["status"], where: { userId: user.id, NOT: { status: "IDEA", giftId: { not: null } } }, _count: true }),
     db.receivable.aggregate({ where: { userId: user.id, receivedDate: null }, _sum: { amountCents: true }, _count: true }),
     eventsBetween(user.id, t, addDays(t, 7)),
     db.contact.findMany({ where: { userId: user.id, birthday: { not: null } }, select: { id: true, name: true, birthday: true } }),

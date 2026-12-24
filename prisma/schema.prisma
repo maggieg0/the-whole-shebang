@@ -138,8 +138,12 @@ model ContentItem {
   notes       String?
   seriesId    String? // the series or long-term project it belongs to
   series      Series?       @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  giftId      String? // set when it's a video for a gifted package
+  giftVideo   GiftVideo? // which of the package's two videos it is
+  gift        BrandGift?    @relation(fields: [giftId], references: [id], onDelete: SetNull)
   createdAt   DateTime      @default(now())
 
+  @@unique([giftId, giftVideo])
   @@index([userId, status])
   @@index([seriesId])
 }
@@ -666,6 +670,11 @@ enum VideoStage {
   POSTED
 }
 
+enum GiftVideo {
+  UNBOXING
+  USING
+}
+
 /// A PR package or gifted product, followed from offer to the last video.
 model BrandGift {
   id            String     @id @default(cuid())
@@ -689,6 +698,7 @@ model BrandGift {
   postBy        DateTime?
   link          String?
   notes         String?
+  content       ContentItem[] // its videos, once they're in the content pipeline
   createdAt     DateTime   @default(now())
 
   @@index([userId])

@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { addDays, money, startOfMonth, today } from "@/lib/format";
 import { monthSummary } from "@/lib/money";
+import { giftsToFilm } from "@/lib/gift-content";
 import { upcomingService } from "@/lib/car";
 import { Kpi } from "@/components/ui";
 
@@ -9,13 +10,14 @@ export async function AreaKpis({ slug, userId }: { slug: string; userId: string 
   const t = today();
   switch (slug) {
     case "consumer": {
-      const [ideas, scheduled, clients, owed] = await Promise.all([
-        db.contentItem.count({ where: { userId, status: { in: ["IDEA", "VIDEOED", "READY"] } } }),
+      const [inPipeline, giftVideos, scheduled, clients, owed] = await Promise.all([
+        db.contentItem.count({ where: { userId, status: { in: ["IDEA", "VIDEOED", "READY"] }, NOT: { status: "IDEA", giftId: { not: null } } } }),
+        db.brandGift.count({ where: giftsToFilm(userId) }),
         db.contentItem.count({ where: { userId, status: "SCHEDULED" } }),
         db.client.count({ where: { userId, status: "ACTIVE" } }),
         db.receivable.aggregate({ where: { userId, receivedDate: null }, _sum: { amountCents: true } }),
       ]);
-      return (<><Kpi label="In the pipeline" value={String(ideas)} sub={`${scheduled} scheduled`} /><Kpi label="Owed to you" value={money(owed._sum.amountCents)} sub={`${clients} active clients`} /></>);
+      return (<><Kpi label="In the pipeline" value={String(inPipeline + giftVideos)} sub={`${giftVideos ? `${giftVideos} gifted to film · ` : ""}${scheduled} scheduled`} /><Kpi label="Owed to you" value={money(owed._sum.amountCents)} sub={`${clients} active clients`} /></>);
     }
     case "finance": {
       const [m, due] = await Promise.all([

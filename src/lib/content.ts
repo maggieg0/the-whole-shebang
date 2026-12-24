@@ -17,6 +17,9 @@ export const isIdea = (i: Pick<ContentItem, "status" | "giftId">) => i.status ==
 
 export const contentStage = (status: ContentStatus) => CONTENT_STAGES.find((s) => s.status === status)!;
 
+/** Not edited yet, so its day on the calendar is only a plan. */
+export const isPenciled = (status: ContentStatus) => status === "IDEA" || status === "VIDEOED";
+
 /** Where a posted video should end up. Each posted item has these to check off. */
 export const POST_TO = ["TikTok", "Instagram", "Facebook", "YouTube", "Pinterest"];
 

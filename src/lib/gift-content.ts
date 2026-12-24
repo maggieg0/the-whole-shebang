@@ -22,6 +22,31 @@ export const giftsToFilm = (userId: string) =>
 /** The one to film next: the unboxing first, then the using / wearing video once that's recorded. */
 export const nextToFilm = (g: Pick<BrandGift, "unboxing">): GiftVideo => (g.unboxing === "NOT_STARTED" ? "UNBOXING" : "USING");
 
+const giftVideoTitle = (g: Pick<BrandGift, "brand">, video: GiftVideo) => `${g.brand} ${VIDEOS[video].title}`;
+
+/** Delivered packages' videos waiting to be planned: the next one of each that isn't filmed and has no day yet. */
+export async function giftVideosToPlan(userId: string) {
+  const gifts = await db.brandGift.findMany({
+    where: giftsToFilm(userId),
+    include: { content: { where: { publishDate: { not: null } }, select: { giftVideo: true } } },
+    orderBy: [{ postBy: { sort: "asc", nulls: "last" } }, { deliveredDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+  });
+  return gifts.flatMap((gift) => {
+    const video = KINDS.find((k) => gift[VIDEOS[k].stage] === "NOT_STARTED" && !gift.content.some((c) => c.giftVideo === k));
+    return video ? [{ gift, video, title: giftVideoTitle(gift, video) }] : [];
+  });
+}
+
+/** Pencils a gifted package's video onto a day, or takes it off. It stays unfilmed until it's marked videoed. */
+export async function planGiftVideo(userId: string, giftId: string, giftVideo: GiftVideo, publishDate: Date | null) {
+  const gift = await db.brandGift.findFirst({ where: { id: giftId, userId } });
+  if (!gift) return;
+  const { count } = await db.contentItem.updateMany({ where: { giftId, giftVideo, userId, status: { not: "POSTED" } }, data: { publishDate } });
+  if (count || !publishDate || gift[VIDEOS[giftVideo].stage] !== "NOT_STARTED") return;
+  const create = { userId, giftId, giftVideo, title: giftVideoTitle(gift, giftVideo), publishDate };
+  await db.contentItem.upsert({ where: { giftId_giftVideo: { giftId, giftVideo } }, create, update: { publishDate } });
+}
+
 /** Pipeline -> Brand Gifting: call after a content item changes stage. */
 export async function giftFromContent(item: ContentItem) {
   if (!item.giftId || !item.giftVideo) return;
@@ -47,7 +72,7 @@ export async function contentFromGift(gift: BrandGift, before?: BrandGift) {
       if (TO_VIDEO[item.status] === stage) continue; // already there (Scheduled counts as edited)
       await db.contentItem.update({ where, data: { status, publishDate: postDate(status, item.publishDate), link: item.link ?? gift[v.link] } });
     } else if (status !== "IDEA") { // unfilmed ones are listed straight from the gift
-      const create = { userId: gift.userId, giftId: gift.id, giftVideo, title: `${gift.brand} ${v.title}`, status, publishDate: postDate(status, null), link: gift[v.link] };
+      const create = { userId: gift.userId, giftId: gift.id, giftVideo, title: giftVideoTitle(gift, giftVideo), status, publishDate: postDate(status, null), link: gift[v.link] };
       await db.contentItem.upsert({ where, create, update: { status } });
     }
   }

@@ -42,6 +42,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
     }),
     db.brandGift.findMany({
       where: giftsToFilm(user.id),
+      include: { content: { select: { giftVideo: true, publishDate: true } } },
       orderBy: [{ postBy: { sort: "asc", nulls: "last" } }, { deliveredDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     }),
     loadSeries(user.id),
@@ -81,7 +82,10 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader eyebrow="Consumer Core" title="Content Ideas & Pipeline" subtitle="Move ideas along until they're posted everywhere">
-        <Link href="/content/archive" className="btn-soft">The Archive{archived ? ` · ${archived}` : ""}</Link>
+        <div className="flex gap-2">
+          <Link href="/content/calendar" className="btn-soft">Plan on the calendar</Link>
+          <Link href="/content/archive" className="btn-soft">The Archive{archived ? ` · ${archived}` : ""}</Link>
+        </div>
       </PageHeader>
       <PlatformOptions />
       {justPosted && (

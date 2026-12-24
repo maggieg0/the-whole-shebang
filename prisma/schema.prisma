@@ -115,7 +115,7 @@ model Subtask {
 
 enum ContentStatus {
   IDEA
-  DRAFTING
+  VIDEOED
   READY
   SCHEDULED
   POSTED
@@ -128,6 +128,7 @@ model ContentItem {
   title       String
   platform    String?
   status      ContentStatus @default(IDEA)
+  postedTo    String[]      @default([]) // platforms checked off once posted
   publishDate DateTime?
   link        String?
   notes       String?

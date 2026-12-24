@@ -35,9 +35,15 @@ export async function sortInbox(form: FormData) {
     await db.note.create({ data: { userId: user.id, title: first.slice(0, 120), body: rest.join("\n").trim() || (first.length > 120 ? first : null) } });
   } else if (kind === "list" && listByKey(key)) {
     await syncReturnErrand(await db.listItem.create({ data: { userId: user.id, list: key, title: text, category: key === "returns" ? "Return" : null, date: key === "returns" ? parseDate(form.get("dueDate")) : null } }));
-  } else if (kind !== "delete") {
+  } else {
     return;
   }
   await db.inboxItem.delete({ where: { id: item.id } });
+  revalidatePath("/", "layout");
+}
+
+export async function deleteInbox(form: FormData) {
+  const user = await requireUser();
+  await db.inboxItem.deleteMany({ where: { id: str(form.get("id")), userId: user.id } });
   revalidatePath("/", "layout");
 }

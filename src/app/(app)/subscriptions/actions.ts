@@ -41,9 +41,9 @@ export async function updateSubscription(form: FormData) {
   revalidatePath("/", "layout");
 }
 
-export async function setVerdict(form: FormData) {
+// The verdict comes in through bind, not a button's name/value: React drops those when the form has a field named "id".
+export async function setVerdict(v: string, form: FormData) {
   const user = await requireUser();
-  const v = str(form.get("verdict"));
   await db.bill.updateMany({ where: { id: str(form.get("id")), userId: user.id, subscription: true }, data: { verdict: ["KEEP", "CANCEL", "UNSURE"].includes(v) ? v : null } });
   revalidatePath("/", "layout");
 }

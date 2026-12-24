@@ -46,8 +46,8 @@ function NavBody({ name }: { name: string }) {
                 <Item href={`/a/${a.slug}`} label={a.title} icon={a.icon} active={path === `/a/${a.slug}`} />
                 {open && (
                   <div className="my-1 ml-[22px] space-y-0.5 border-l border-oat pl-2">
-                    {a.groups.flatMap((g) => g.modules).filter((m, i, arr) => m.href && arr.findIndex((x) => x.href === m.href) === i).map((m) => (
-                      <Item key={m.href} href={m.href!} label={m.title} active={is(m.href!)} small />
+                    {a.groups.flatMap((g) => g.modules).filter((m, i, arr) => m.href && arr.findIndex((x) => x.href === m.href) === i).map((m, _, live) => (
+                      <Item key={m.href} href={m.href!} label={m.title} active={is(m.href!) && !live.some((o) => o.href?.startsWith(m.href + "/") && is(o.href))} small />
                     ))}
                   </div>
                 )}

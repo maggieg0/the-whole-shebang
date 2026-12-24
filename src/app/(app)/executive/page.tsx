@@ -5,6 +5,7 @@ import { getAlerts } from "@/lib/alerts";
 import { monthSummary } from "@/lib/money";
 import { upcomingService } from "@/lib/car";
 import { dayKey, eventsBetween, KIND_STYLE } from "@/lib/calendar";
+import { CONTENT_STAGES } from "@/lib/content";
 import { nextBirthday } from "@/lib/people";
 import { fmtMetric, trackerByKey } from "@/lib/trackers";
 import { addDays, money, monthLabel, shortDate, startOfMonth, today, TZ } from "@/lib/format";
@@ -149,8 +150,8 @@ export default async function Executive() {
         </Box>
 
         <Box title="Consumer Core" href="/a/consumer" className="md:col-span-3 xl:col-span-3">
-          <div className="grid grid-cols-4 gap-1 text-center">
-            {[["IDEA", "Ideas"], ["DRAFTING", "Draft"], ["READY", "Ready"], ["SCHEDULED", "Sched."]].map(([s, l]) => (
+          <div className="grid grid-cols-2 gap-1 text-center">
+            {CONTENT_STAGES.filter((s) => s.status !== "POSTED").map(({ status: s, label: l }) => (
               <Link key={s} href="/content" className="rounded-lg bg-blush/60 py-1.5"><div className="num text-base font-semibold text-burgundy">{cc(s)}</div><div className="text-[10px] text-rosewood">{l}</div></Link>
             ))}
           </div>

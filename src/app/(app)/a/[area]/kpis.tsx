@@ -10,7 +10,7 @@ export async function AreaKpis({ slug, userId }: { slug: string; userId: string 
   switch (slug) {
     case "consumer": {
       const [ideas, scheduled, clients, owed] = await Promise.all([
-        db.contentItem.count({ where: { userId, status: { in: ["IDEA", "DRAFTING", "READY"] } } }),
+        db.contentItem.count({ where: { userId, status: { in: ["IDEA", "VIDEOED", "READY"] } } }),
         db.contentItem.count({ where: { userId, status: "SCHEDULED" } }),
         db.client.count({ where: { userId, status: "ACTIVE" } }),
         db.receivable.aggregate({ where: { userId, receivedDate: null }, _sum: { amountCents: true } }),

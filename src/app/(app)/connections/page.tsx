@@ -28,7 +28,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card title="Connected">
-            {accounts.length === 0 ? <p className="text-sm text-mocha">Nothing connected yet. Pick an account on the right to start.</p> : (
+            {accounts.length === 0 ? <p className="text-sm text-mocha">Nothing connected yet. Pick an account to start.</p> : (
               <ul className="-mx-4 divide-y divide-line">
                 {accounts.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
@@ -59,15 +59,16 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
           </Card>
         </div>
 
-        <div className="space-y-5">
+        {/* On a phone these come first, so adding an account never needs a long scroll. */}
+        <div id="add" className="order-first space-y-5 lg:order-none">
           <Card title="Gmail & Google Calendar">
             <p className="mb-3 text-sm text-mocha">Sign in with Google. You can add more than one Gmail account.</p>
-            {google ? <a className="btn" href="/api/connect/google/start">Connect a Gmail account</a> : <p className="text-xs text-taupe">Not set up yet.</p>}
+            {google ? <a className="btn" href="/api/connect/google/start">{accounts.some((a) => a.provider === "GOOGLE") ? "Connect another Gmail account" : "Connect a Gmail account"}</a> : <p className="text-xs text-rosewood">Gmail sign-in isn't switched on: the app can't find its Google keys (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Railway).</p>}
             <p className="mt-3 text-xs text-taupe">Google may say the app is unverified. That's expected for a private app; choose Advanced, then Go to The Whole Shebang.</p>
           </Card>
           <Card title="Outlook (work)">
             <p className="mb-3 text-sm text-mocha">Sign in with your MedWorks or ThrIV Microsoft account. Connect each one.</p>
-            {microsoft ? <a className="btn" href="/api/connect/microsoft/start">Connect an Outlook account</a> : <p className="text-xs text-taupe">Not set up yet.</p>}
+            {microsoft ? <a className="btn" href="/api/connect/microsoft/start">{accounts.some((a) => a.provider === "MICROSOFT") ? "Connect another Outlook account" : "Connect an Outlook account"}</a> : <p className="text-xs text-rosewood">Outlook sign-in isn't switched on: the app can't find its Microsoft keys (MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET in Railway).</p>}
             <p className="mt-3 text-xs text-taupe">If Microsoft says you need admin approval, your company's IT admin has to approve the app once for that company.</p>
           </Card>
           <Card title="iCloud Mail & Calendar">

@@ -26,8 +26,10 @@ export async function watchingSince(userId: string): Promise<Date> {
 
 // Weekly emails name a code's website and the others name its brand: "campgear.com" and "Camp Gear" are the same place.
 const brandKey = (s: string) => {
-  const site = s.toLowerCase().trim().replace(/^(https?:\/\/)?(www\.|shop\.)?/, "");
-  return (/^[a-z0-9-]+(\.[a-z]{2,})+$/.test(site) ? site.split(".")[0] : site).replace(/[^a-z0-9]/g, "");
+  const site = s.toLowerCase().trim().replace(/^https?:\/\//, "");
+  // The part before ".com" (or ".co.uk"), whatever comes in front of it: "us.campgear.com" is still "campgear".
+  const name = /^(?:[a-z0-9-]+\.)*?([a-z0-9-]+)\.(?:(?:com?|org|net)\.[a-z]{2}|[a-z]{2,})$/.exec(site)?.[1] ?? site;
+  return name.replace(/[^a-z0-9]/g, "");
 };
 export function sameBrand(a: string, b: string) {
   const [x, y] = [brandKey(a), brandKey(b)].sort((p, q) => p.length - q.length);

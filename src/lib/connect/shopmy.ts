@@ -37,7 +37,7 @@ export async function syncShopMyEmails(acc: MailAccount) {
   const list = await get<{ messages?: { id: string }[] }>(`${API}?maxResults=60&q=${q}`);
   const ids = (list.messages ?? []).map((m) => m.id);
   if (ids.length === 0) return;
-  const known = new Set((await db.creatorWeek.findMany({ where: { userId: acc.userId, messageId: { in: ids } }, select: { messageId: true } })).map((w) => w.messageId));
+  const known = new Set((await db.creatorWeek.findMany({ where: { userId: acc.userId, messageId: { in: ids }, bonusCents: { not: null } }, select: { messageId: true } })).map((w) => w.messageId));
   const messages = await pool(ids.filter((id) => !known.has(id)), 6, (id) => get<Message>(`${API}/${id}?format=full`));
 
   const problems: string[] = [];

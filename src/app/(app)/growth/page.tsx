@@ -85,8 +85,9 @@ export default async function GrowthPage() {
   const adCents = (m: Date) => Math.round(social.filter((x) => x.metric === statKey("youtube", "revenue") && inMonth(x.date, m)).reduce((s, x) => s + x.value, 0) * 100);
   const byMonth = months.map((m) => ({
     m, commission: cents(earnings.filter((e) => inMonth(e.date, m))), ads: adCents(m),
+    bonus: emailWeeks.filter((w) => inMonth(w.end, m)).reduce((s, w) => s + (w.bonusCents ?? 0), 0),
     partners: deals.filter((d) => inMonth(d.receivedDate, m)).reduce((s, d) => s + d.amountCents, 0),
-  })).map((x) => ({ ...x, total: x.commission + x.ads + x.partners }));
+  })).map((x) => ({ ...x, total: x.commission + x.bonus + x.ads + x.partners }));
   const now = byMonth.at(-1)!;
   const year = byMonth.filter((x) => x.m.getUTCFullYear() === t.getUTCFullYear()).reduce((s, x) => s + x.total, 0);
   const monthEarnings = earnings.filter((e) => inMonth(e.date, thisMonth));
@@ -149,7 +150,7 @@ export default async function GrowthPage() {
       <div className="mb-6 grid gap-5 lg:grid-cols-3">
         <Card title="Money made by month" className="lg:col-span-2">
           <BarChart data={byMonth.map((x) => ({ label: x.m.toLocaleDateString("en-US", { timeZone: "UTC", month: "short" }), value: x.total / 100 }))} format={dollars} ariaLabel="Money made by month" color="#6f8571" />
-          <p className="mt-2 text-xs text-mocha">{monthLabel(thisMonth)}: {money(now.commission)} commission · {money(now.partners)} paid partnerships · {money(now.ads)} YouTube ads</p>
+          <p className="mt-2 text-xs text-mocha">{monthLabel(thisMonth)}: {money(now.commission)} commission · {now.bonus > 0 && `${money(now.bonus)} bonuses · `}{money(now.partners)} paid partnerships · {money(now.ads)} YouTube ads</p>
         </Card>
         <Card title="Paid partnerships" href="/receivables">
           {open.length > 0 && (
@@ -202,8 +203,8 @@ export default async function GrowthPage() {
                 {emailWeeks.slice(-4).reverse().map((w) => (
                   <li key={w.id} className="flex flex-wrap items-baseline gap-x-3 py-1.5 text-sm">
                     <span className="w-32 text-espresso">{span(w.start, w.end)}</span>
-                    <span className="flex-1 text-xs text-mocha">{w.clicks.toLocaleString()} clicks · {w.orders.toLocaleString()} orders{w.salesCents != null ? ` · ${money(w.salesCents)} sales` : ""}</span>
-                    <span className="num">{money(w.commissionCents)}</span>
+                    <span className="flex-1 text-xs text-mocha">{w.clicks.toLocaleString()} clicks · {w.orders.toLocaleString()} orders{w.salesCents != null ? ` · ${money(w.salesCents)} sales` : ""}{w.bonusCents ? ` · includes ${money(w.bonusCents)} bonus` : ""}</span>
+                    <span className="num">{money(w.commissionCents + (w.bonusCents ?? 0))}</span>
                   </li>
                 ))}
               </ul>

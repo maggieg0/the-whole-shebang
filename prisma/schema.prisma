@@ -393,6 +393,7 @@ model CreatorWeek {
   orders          Int
   salesCents      Int?
   commissionCents Int
+  bonusCents      Int? // earned on top of commission; empty if read before bonuses were tracked
   messageId       String // the Gmail message it came from
   createdAt       DateTime @default(now())
 

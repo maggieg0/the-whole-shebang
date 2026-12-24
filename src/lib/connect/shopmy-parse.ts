@@ -1,6 +1,6 @@
 // Finds the week and its totals in a ShopMy weekly email. Returns null rather than guess.
 
-export type ShopMyWeek = { start: Date; end: Date; clicks: number; orders: number; salesCents: number | null; commissionCents: number };
+export type ShopMyWeek = { start: Date; end: Date; clicks: number; orders: number; salesCents: number | null; commissionCents: number; bonusCents: number };
 
 const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
 const DAY = 86_400_000;
@@ -41,12 +41,12 @@ export function parseShopMyEmail(m: { subject: string; html: string; receivedAt:
     ?? new RegExp(`\\bclicks orders sales commissions? ${N} ${N} ${M} ${M}`, "i").exec(t);
   const rows = each(near[0]) ?? each(near[1]);
   if (!rows) return null;
-  const week = { start, end, clicks: Number(rows[1].replace(/,/g, "")), orders: Number(rows[2].replace(/,/g, "")), salesCents: cents(rows[3]), commissionCents: cents(rows[4]) };
-  // The headline is everything earned that week. It can be more than the commission (ShopMy adds other earnings to it),
-  // so it wins. If it's less, the wrong number was picked up.
+  const week = { start, end, clicks: Number(rows[1].replace(/,/g, "")), orders: Number(rows[2].replace(/,/g, "")), salesCents: cents(rows[3]), commissionCents: cents(rows[4]), bonusCents: 0 };
+  // The headline is everything earned that week. Anything above the commission is a bonus, such as moving up a tier.
+  // If it's less, the wrong number was picked up.
   const said = m.subject.match(/earned (\$ ?[\d,]+(?:\.\d+)?)/i) ?? near[1].match(/\bearnings (\$ ?[\d,]+(?:\.\d+)?)(?![\d.,]*[km])/i);
   const extra = said ? cents(said[1]) - week.commissionCents : 0;
   if (extra <= -100) return null;
-  if (extra >= 100) week.commissionCents += extra;
+  if (extra >= 100) week.bonusCents = extra;
   return [week.clicks, week.orders, week.salesCents, week.commissionCents].every(Number.isFinite) ? week : null;
 }

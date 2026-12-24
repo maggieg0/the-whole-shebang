@@ -17,6 +17,8 @@ export async function GET() {
     receivables: await db.receivable.findMany({ where }),
     creatorEarnings: await db.creatorEarning.findMany({ where }),
     creatorWeeks: await db.creatorWeek.findMany({ where }),
+    shopMyCodes: await db.shopMyCode.findMany({ where }),
+    shopMySpotlights: await db.shopMySpotlight.findMany({ where }),
     budgetCategories: await db.budgetCategory.findMany({ where }),
     transactions: await db.transaction.findMany({ where }),
     bills: await db.bill.findMany({ where }),

@@ -72,7 +72,7 @@ export const AREAS: Area[] = [
         { title: "Growth & Streaks", blurb: "Followers, engagement, link clicks and money made on every platform, plus your posting streaks", href: "/growth" },
       ] },
       { title: "Platforms", modules: [
-        soon("ShopMy", "Collections, clicks and commissions"),
+        { title: "ShopMy", blurb: "Your Spotlights and discount codes, kept current from ShopMy's emails", href: "/shopmy" },
         soon("LTK", "Posts, sales and commissions"),
         soon("Amazon Storefront", "Lists, clicks and earnings"),
         soon("Instagram", "Followers, posts and reels"),

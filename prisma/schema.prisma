@@ -27,6 +27,7 @@ model User {
 
   tasks        Task[]
   content      ContentItem[]
+  creatorEarnings CreatorEarning[]
   series       Series[]
   categories   BudgetCategory[]
   transactions Transaction[]
@@ -359,6 +360,24 @@ model Receivable {
   createdAt    DateTime  @default(now())
 
   @@index([userId, receivedDate])
+}
+
+/// Clicks and commission from ShopMy, LTK, Amazon, Walmart and Linktree. One row per source per day,
+/// or per month (date = the 1st, monthly = true) when a report only gives monthly totals.
+model CreatorEarning {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source          String
+  date            DateTime
+  monthly         Boolean  @default(false)
+  clicks          Int?
+  orders          Int?
+  commissionCents Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, source, date, monthly])
 }
 
 /// One flexible list table powers many simple lists (books, favorite finds, packing lists, recipes…).

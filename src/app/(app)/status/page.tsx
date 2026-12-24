@@ -24,6 +24,7 @@ export default async function StatusPage() {
     ["Bills", db.bill.count({ where: { userId: user.id } })],
     ["Spending entries", db.transaction.count({ where: { userId: user.id } })],
     ["Receivables", db.receivable.count({ where: { userId: user.id } })],
+    ["Creator clicks & commission", db.creatorEarning.count({ where: { userId: user.id } })],
     ["Inventory", db.inventoryItem.count({ where: { userId: user.id } })],
     ["Cars", db.vehicle.count({ where: { userId: user.id } })],
     ["People", db.contact.count({ where: { userId: user.id } })],

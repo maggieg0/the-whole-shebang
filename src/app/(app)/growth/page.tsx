@@ -1,10 +1,14 @@
+import { after } from "next/server";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { addDays, addMonths, dateInput, money, monthLabel, shortDate, startOfMonth, today } from "@/lib/format";
 import { FOLLOWER_TRACKERS, platformOf } from "@/lib/trackers";
 import { getUpdateLink, PLATFORM_LABEL, PLATFORMS, statKey, TIKTOK_LIKES_TOTAL, type Platform, type Stat } from "@/lib/analytics";
-import { EARNING_SOURCES } from "@/lib/creator-earnings";
+import { EARNING_SOURCES, weekRows } from "@/lib/creator-earnings";
+import { getCard } from "@/lib/infocard";
+import { syncUser } from "@/lib/connect/sync";
+import { SHOPMY_CARD } from "@/lib/connect/shopmy";
 import { AddPanel, Card, Field, Kpi, PageHeader } from "@/components/ui";
 import { BarChart, LineChart } from "@/components/Charts";
 import { EarningsForm, ReportUpload, UpdateLink } from "@/components/AnalyticsForms";
@@ -17,6 +21,7 @@ export const metadata = { title: "Growth & Streaks" };
 const compact = (v: number) => Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(v);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${compact(v)}`;
 const dollars = (v: number) => `$${compact(v)}`;
+const span = (a: Date, b: Date) => [a, b].map((d) => d.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })).join(" – ");
 const PARTNERSHIP = "Brand deal";
 
 export default async function GrowthPage() {
@@ -24,14 +29,20 @@ export default async function GrowthPage() {
   const t = today();
   const since = addDays(t, -29); // the last 30 days, today included
   const thisMonth = startOfMonth(t), firstMonth = addMonths(thisMonth, -11);
-  const [logs, social, posted, earnings, deals, link] = await Promise.all([
+  const [logs, social, posted, reported, emailWeeks, deals, link, shopmy] = await Promise.all([
     db.metricLog.findMany({ where: { userId: user.id, metric: { in: FOLLOWER_TRACKERS.map((f) => f.key) } }, orderBy: { date: "asc" } }),
     db.metricLog.findMany({ where: { userId: user.id, metric: { startsWith: "social-" }, date: { gte: firstMonth } }, orderBy: { date: "asc" } }),
     db.contentItem.findMany({ where: { userId: user.id, status: "POSTED", publishDate: { not: null } }, select: { publishDate: true }, orderBy: { publishDate: "desc" } }),
     db.creatorEarning.findMany({ where: { userId: user.id, date: { gte: firstMonth } }, orderBy: { date: "asc" } }),
+    db.creatorWeek.findMany({ where: { userId: user.id, end: { gte: firstMonth } }, orderBy: { start: "asc" } }),
     db.receivable.findMany({ where: { userId: user.id, kind: PARTNERSHIP }, orderBy: [{ expectedDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }] }),
     getUpdateLink(user.id),
+    getCard(user.id, SHOPMY_CARD),
   ]);
+  // Look for new ShopMy emails in the background, so the next visit has them.
+  after(() => syncUser(user.id, { onlyStale: true }).catch((e) => console.error("[growth] mail sync", e)));
+  // Uploaded and typed-in numbers, plus what the weekly emails add on top.
+  const earnings = [...reported, ...weekRows(emailWeeks, reported)].filter((e) => e.date >= firstMonth).sort((a, b) => a.date.getTime() - b.date.getTime());
 
   // Streaks: consecutive days with a post (today can still be pending), and consecutive weeks.
   const days = new Set(posted.map((p) => dateInput(p.publishDate!)));
@@ -82,7 +93,7 @@ export default async function GrowthPage() {
   const sources = EARNING_SOURCES.map((s) => {
     const all = earnings.filter((e) => e.source === s), cur = monthEarnings.filter((e) => e.source === s);
     const add = (k: "clicks" | "orders") => (cur.some((e) => e[k] != null) ? cur.reduce((n, e) => n + (e[k] ?? 0), 0) : null);
-    return { s, has: all.length > 0, clicks: add("clicks"), orders: add("orders"), cents: cents(cur), hasMoney: cur.some((e) => e.commissionCents != null), last: all.at(-1) };
+    return { s, has: all.length > 0, clicks: add("clicks"), orders: add("orders"), cents: cents(cur), hasMoney: cur.some((e) => e.commissionCents != null), last: all.at(-1), canClear: reported.some((e) => e.source === s && inMonth(e.date, thisMonth)) };
   }).filter((x) => x.has);
   const socialClicks = social.filter((x) => /-clicks$/.test(x.metric) && inMonth(x.date, thisMonth)).reduce((s, x) => s + x.value, 0);
   const clicks = monthEarnings.reduce((s, e) => s + (e.clicks ?? 0), 0) + socialClicks;
@@ -177,13 +188,29 @@ export default async function GrowthPage() {
                       <td className="py-2 text-left text-espresso">{x.s}</td>
                       <td className="num pl-3">{dash(x.clicks)}</td><td className="num pl-3">{dash(x.orders)}</td><td className="num pl-3">{x.hasMoney ? money(x.cents) : "—"}</td>
                       <td className="pl-3 text-xs text-mocha">{x.last!.monthly ? monthLabel(x.last!.date) : shortDate(x.last!.date)}</td>
-                      <td className="pl-2">{(x.clicks != null || x.orders != null || x.hasMoney) && <form action={clearEarnings}><input type="hidden" name="source" value={x.s} /><input type="hidden" name="month" value={month} /><button className="btn-danger" aria-label={`Clear ${x.s} for this month`}>Clear</button></form>}</td>
+                      <td className="pl-2">{x.canClear && <form action={clearEarnings}><input type="hidden" name="source" value={x.s} /><input type="hidden" name="month" value={month} /><button className="btn-danger" aria-label={`Clear ${x.s} for this month`}>Clear</button></form>}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
+          {emailWeeks.length > 0 && (
+            <div className="mt-4 border-t border-line pt-3">
+              <div className="eyebrow mb-1 text-[10px]">From ShopMy's weekly emails</div>
+              <ul className="divide-y divide-line">
+                {emailWeeks.slice(-4).reverse().map((w) => (
+                  <li key={w.id} className="flex flex-wrap items-baseline gap-x-3 py-1.5 text-sm">
+                    <span className="w-32 text-espresso">{span(w.start, w.end)}</span>
+                    <span className="flex-1 text-xs text-mocha">{w.clicks.toLocaleString()} clicks · {w.orders.toLocaleString()} orders{w.salesCents != null ? ` · ${money(w.salesCents)} sales` : ""}</span>
+                    <span className="num">{money(w.commissionCents)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-[11px] text-taupe">{emailWeeks.length} week{emailWeeks.length === 1 ? "" : "s"} read. A week that crosses into a new month is split by days. Days in a report you upload aren't counted twice.</p>
+            </div>
+          )}
+          {shopmy.problem && <p className="mt-3 text-xs text-burgundy">{shopmy.problem}</p>}
         </Card>
         <Card title="Upload a report" className="min-w-0"><ReportUpload sources={EARNING_SOURCES} month={month} /></Card>
       </div>

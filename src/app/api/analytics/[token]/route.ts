@@ -1,6 +1,8 @@
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { addDays, today } from "@/lib/format";
 import { markUpdated, readMetricool, savePoints, updateLinkOwner } from "@/lib/analytics";
+import { syncUser } from "@/lib/connect/sync";
 
 const MAX_BYTES = 500_000;
 
@@ -19,5 +21,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
   const saved = await savePoints(userId, points);
   if (saved) await markUpdated(userId);
   revalidatePath("/", "layout");
+  // The morning update is also when new ShopMy emails get picked up.
+  after(() => syncUser(userId, { onlyStale: true }).catch((e) => console.error("[analytics] mail sync", e)));
   return Response.json({ saved });
 }

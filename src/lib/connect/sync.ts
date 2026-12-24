@@ -9,6 +9,7 @@ import { fetchMicrosoft } from "./microsoft";
 import { fetchICloud } from "./icloud";
 import { classify } from "./classify";
 import { syncWindow } from "./window";
+import { syncShopMyEmails } from "./shopmy";
 import type { FetchResult, ICloudSecret, OAuthSecret } from "./types";
 
 export const STALE_MS = 15 * 60_000;
@@ -62,6 +63,8 @@ export async function syncAccount(acc: MailAccount) {
       db.mailMessage.deleteMany({ where: { accountId: acc.id, receivedAt: { lt: new Date(now.getTime() - 45 * 86_400_000) } } }),
     ]);
     await db.mailAccount.update({ where: { id: acc.id }, data: { lastSyncAt: now, status: r.warnings.length ? "warn" : "ok", lastError: r.warnings.join(" · ") || null } });
+    // ShopMy's weekly earnings email. A problem here never marks the mailbox itself as broken.
+    if (acc.provider === "GOOGLE") await syncShopMyEmails(acc).catch((e) => console.error("[connect] ShopMy emails", e));
   } catch (e) {
     console.error(`[connect] sync failed for ${acc.provider} ${acc.id}:`, e);
     await db.mailAccount.update({ where: { id: acc.id }, data: { status: "error", lastError: friendly(e) } }).catch(() => {});

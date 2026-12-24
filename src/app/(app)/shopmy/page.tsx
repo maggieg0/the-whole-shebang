@@ -6,11 +6,11 @@ import { requireUser } from "@/lib/auth";
 import { dateInput, money, shortDate, today } from "@/lib/format";
 import { contentStage } from "@/lib/content";
 import { getCard } from "@/lib/infocard";
-import { localDay, SHOPMY_LINKS, shopMyAlerts, spotlightRuns } from "@/lib/shopmy";
+import { isExpired, localDay, SHOPMY_LINKS, shopMyAlerts, spotlightRuns } from "@/lib/shopmy";
 import { SHOPMY_CARD } from "@/lib/connect/shopmy";
 import { syncUser } from "@/lib/connect/sync";
 import { AddPanel, Card, Dot, Empty, Field, Kpi, PageHeader } from "@/components/ui";
-import { addCode, dismiss, logSpotlight, makeIdea, markEnded } from "./actions";
+import { addCode, dismiss, logSpotlight, makeIdea, markEnded, pasteCodes } from "./actions";
 
 export const metadata = { title: "ShopMy" };
 
@@ -46,7 +46,7 @@ export default async function ShopMyPage() {
   const runs = spotlightRuns(rows, week?.end ?? null);
   const live = runs.filter((r) => r.live), past = runs.filter((r) => !r.live);
   const newest = events[0];
-  const active = codes.filter((c) => c.active), ended = codes.filter((c) => !c.active);
+  const active = codes.filter((c) => c.active && !isExpired(c)), ended = codes.filter((c) => !c.active || isExpired(c));
 
   return (
     <>
@@ -75,7 +75,7 @@ export default async function ShopMyPage() {
               <li key={a.id} className="flex items-start gap-3 px-4 py-2.5">
                 <span className="mt-1.5"><Dot level={a.level} /></span>
                 <span className="min-w-0 flex-1"><span className="block text-sm text-espresso">{a.title}</span><span className="block text-xs text-mocha">{a.detail}</span></span>
-                <form action={dismiss}><input type="hidden" name="id" value={a.id.replace(/^[a-z]+-/, "")} /><button className="btn-ghost py-1 text-xs">Got it</button></form>
+                {!a.id.startsWith("ends-") && <form action={dismiss}><input type="hidden" name="id" value={a.id.replace(/^[a-z]+-/, "")} /><button className="btn-ghost py-1 text-xs">Got it</button></form>}
               </li>
             ))}
           </ul>
@@ -123,11 +123,18 @@ export default async function ShopMyPage() {
 
       <h2 className="serif mb-3 text-2xl text-espresso">Discount codes</h2>
       <AddPanel label="Add a code ShopMy hasn't emailed about">
-        <form action={addCode} className="grid gap-3 sm:grid-cols-3">
+        <form action={addCode} className="grid gap-3 sm:grid-cols-4">
           <Field label="Brand"><input className="input" name="brand" required /></Field>
           <Field label="Code"><input className="input" name="code" required autoCapitalize="characters" /></Field>
           <Field label="Discount"><input className="input" name="offer" placeholder="15% off" /></Field>
-          <div className="sm:col-span-3"><button className="btn">Add code</button> <span className="text-xs text-taupe">It also goes in your content ideas.</span></div>
+          <Field label="Last day, if it ends"><input className="input" type="date" name="endsAt" /></Field>
+          <div className="sm:col-span-4"><button className="btn">Add code</button> <span className="text-xs text-taupe">It also goes in your content ideas.</span></div>
+        </form>
+      </AddPanel>
+      <AddPanel label="Paste a list of codes you already have">
+        <form action={pasteCodes} className="space-y-3">
+          <Field label="One per line: Brand | Code | Discount | Website | Last day"><textarea className="input" name="list" rows={6} required placeholder="Brand Name | MYCODE15 | 15% off | brandname.com | 12/31/2027" /></Field>
+          <button className="btn">Add codes</button> <span className="text-xs text-taupe">No notifications or content ideas for these. A code that's already listed is updated.</span>
         </form>
       </AddPanel>
       {active.length === 0 ? <Empty>No codes yet.</Empty> : (
@@ -138,7 +145,7 @@ export default async function ShopMyPage() {
               <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
                 <span className="min-w-0 flex-1 basis-56">
                   <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-espresso">{c.brand}{c.change === "NEW" && <span className="pill bg-blush text-burgundy">New</span>}{c.change === "CHANGED" && <span className="pill bg-champagne text-mocha">Changed</span>}</span>
-                  <span className="block text-xs text-mocha"><span className="num select-all font-semibold text-espresso">{c.code}</span>{c.offer ? ` · ${c.offer}` : ""}{c.previousOffer ? ` (was ${c.previousOffer})` : ""}{c.weekEnd ? ` · ${count(c.orders, "order")} · ${money(c.earnedCents)} earned` : ""}</span>
+                  <span className="block text-xs text-mocha"><span className="num select-all font-semibold text-espresso">{c.code}</span>{c.offer ? ` · ${c.offer}` : ""}{c.previousOffer ? ` (was ${c.previousOffer})` : ""}{c.endsAt ? ` · last day ${shortDate(c.endsAt)}` : ""}{c.weekEnd ? ` · ${count(c.orders, "order")} · ${money(c.earnedCents)} earned` : ""}</span>
                 </span>
                 {idea ? <Link href="/content" className={`pill ${contentStage(idea.status).tone}`}>{contentStage(idea.status).label}</Link>
                   : <form action={makeIdea}><input type="hidden" name="id" value={c.id} /><button className="btn-soft py-1 text-xs">Add to content ideas</button></form>}
@@ -148,12 +155,12 @@ export default async function ShopMyPage() {
           })}
         </ul>
       )}
-      <p className="mt-2 text-[11px] text-taupe">ShopMy's weekly email lists codes that had orders, so a quiet code can be missing here. <a href={SHOPMY_LINKS.codes} target="_blank" rel="noreferrer" className="link">See them all in ShopMy</a>.</p>
+      <p className="mt-2 text-[11px] text-taupe">ShopMy's weekly email lists codes that had orders, so a quiet code can be missing here. It doesn't reliably show a code's discount either, so when one changes, add the code again with the new discount. <a href={SHOPMY_LINKS.codes} target="_blank" rel="noreferrer" className="link">See them all in ShopMy</a>.</p>
       {ended.length > 0 && (
         <details className="mt-4 text-sm">
           <summary className="cursor-pointer text-mocha">Ended codes · {ended.length}</summary>
           <ul className="card mt-2 divide-y divide-line">
-            {ended.map((c) => <li key={c.id} className="flex items-baseline gap-3 px-4 py-2 text-mocha"><span className="flex-1">{c.brand} · <span className="line-through">{c.code}</span></span><span className="text-xs">{shortDate(localDay(c.changedAt))}</span></li>)}
+            {ended.map((c) => <li key={c.id} className="flex items-baseline gap-3 px-4 py-2 text-mocha"><span className="flex-1">{c.brand} · <span className="line-through">{c.code}</span></span><span className="text-xs">{shortDate(c.active && c.endsAt ? c.endsAt : localDay(c.changedAt))}</span></li>)}
           </ul>
         </details>
       )}

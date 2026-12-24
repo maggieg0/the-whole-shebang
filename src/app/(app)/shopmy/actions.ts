@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { optStr, parseDate, str, today } from "@/lib/format";
-import { addCodeIdea, addSpotlight, endCode, saveCode } from "@/lib/shopmy";
+import { addCodeIdea, addSpotlight, endCode, parseCodes, saveCode } from "@/lib/shopmy";
 
 const ownCode = (userId: string, form: FormData) => db.shopMyCode.findFirst({ where: { id: str(form.get("id")), userId } });
 
@@ -12,7 +12,17 @@ export async function addCode(form: FormData) {
   const user = await requireUser();
   const code = str(form.get("code")).replace(/\s/g, ""), brand = str(form.get("brand"));
   if (!code || !brand) return;
-  await db.$transaction((tx) => saveCode(tx, user.id, { code, brand, offer: optStr(form.get("offer")), at: new Date() }, false));
+  await db.$transaction((tx) => saveCode(tx, user.id, { code, brand, offer: optStr(form.get("offer")), endsAt: parseDate(form.get("endsAt")), at: new Date() }, false));
+  revalidatePath("/", "layout");
+}
+
+/** Fills in codes you already have. They aren't news, so no notifications or ideas. */
+export async function pasteCodes(form: FormData) {
+  const user = await requireUser();
+  const codes = parseCodes(str(form.get("list")));
+  await db.$transaction(async (tx) => {
+    for (const c of codes) await saveCode(tx, user.id, { ...c, at: new Date() }, true);
+  }, { timeout: 30_000 });
   revalidatePath("/", "layout");
 }
 

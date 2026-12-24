@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { CONTENT_STAGES, contentStage } from "@/lib/content";
-import { addDays, addMonths, dateInput, monthLabel, parseDate, startOfMonth, today } from "@/lib/format";
-import { PageHeader } from "@/components/ui";
+import { giftKey, toBoardItem, type BoardItem } from "@/lib/content-board";
+import { giftVideosToPlan } from "@/lib/gift-content";
+import { dateInput, parseDate, startOfMonth, today } from "@/lib/format";
+import { ContentBoard } from "@/components/ContentBoard";
 
 export const metadata = { title: "Content Calendar" };
 
@@ -11,38 +11,19 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
   const user = await requireUser();
   const t = today();
   const month = startOfMonth(parseDate((await searchParams).m ?? null) ?? t);
-  const gridStart = addDays(month, -month.getUTCDay());
-  const items = await db.contentItem.findMany({ where: { userId: user.id, publishDate: { gte: gridStart, lt: addDays(gridStart, 42) } }, orderBy: { publishDate: "asc" } });
-  const unscheduled = await db.contentItem.count({ where: { userId: user.id, publishDate: null, status: { not: "POSTED" } } });
-  const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
-  const key = (d: Date) => d.toISOString().slice(0, 10);
+  const [content, giftVideos] = await Promise.all([
+    db.contentItem.findMany({
+      // An unfilmed gifted video without a day is listed from its package instead.
+      where: { userId: user.id, NOT: [{ publishDate: null, status: "POSTED" }, { publishDate: null, status: "IDEA", giftId: { not: null } }] },
+      include: { gift: { select: { postBy: true } } },
+      orderBy: [{ publishDate: "asc" }, { createdAt: "desc" }],
+    }),
+    giftVideosToPlan(user.id),
+  ]);
+  const toPlan: BoardItem[] = giftVideos.map(({ gift, video, title }) => ({
+    key: giftKey(gift.id, video), ref: { giftId: gift.id, video }, title, platform: null, status: "IDEA",
+    gifted: true, date: null, postBy: dateInput(gift.postBy) || null, archived: false,
+  }));
 
-  return (
-    <>
-      <PageHeader eyebrow="Consumer Core" title="Content Calendar" subtitle={`${monthLabel(month)} · everything planned, scheduled and posted`}>
-        <div className="flex items-center gap-1">
-          <Link className="btn-ghost" href={`/content/calendar?m=${dateInput(addMonths(month, -1))}`}>‹</Link>
-          <Link className="btn-soft py-1 text-xs" href="/content/calendar">Today</Link>
-          <Link className="btn-ghost" href={`/content/calendar?m=${dateInput(addMonths(month, 1))}`}>›</Link>
-          <Link className="btn-soft ml-2" href="/content">Pipeline{unscheduled ? ` · ${unscheduled} without a date` : ""}</Link>
-        </div>
-      </PageHeader>
-      <div className="mb-3 flex flex-wrap gap-2 text-[11px]">{CONTENT_STAGES.map((s) => <span key={s.status} className={`pill ${s.tone}`}>{s.label}</span>)}</div>
-      <div className="card overflow-x-auto">
-        <div className="grid min-w-[760px] grid-cols-7">
-          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d} className="eyebrow border-b border-line px-2 py-2">{d}</div>)}
-          {days.map((d) => {
-            const list = items.filter((i) => i.publishDate && key(i.publishDate) === key(d));
-            const out = d.getUTCMonth() !== month.getUTCMonth();
-            return (
-              <div key={key(d)} className={`min-h-28 border-b border-r border-line p-1.5 ${out ? "bg-linen/50" : ""} ${key(d) === key(t) ? "bg-mist/40" : ""}`}>
-                <div className={`num mb-1 text-xs ${out ? "text-oat" : "text-mocha"}`}>{d.getUTCDate()}</div>
-                <div className="space-y-1">{list.map((i) => <Link key={i.id} href="/content" title={`${i.title} · ${i.platform ?? ""} · ${contentStage(i.status).label}`} className={`block truncate rounded px-1.5 py-0.5 text-[11px] ${contentStage(i.status).tone}`}>{i.platform ? `${i.platform.slice(0, 2).toUpperCase()} · ` : ""}{i.title}</Link>)}</div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </>
-  );
+  return <ContentBoard items={[...content.map(toBoardItem), ...toPlan]} today={dateInput(t)} startMonth={dateInput(month)} />;
 }

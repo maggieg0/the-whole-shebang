@@ -5,7 +5,8 @@ import type { ContentStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { CONTENT_STAGES, POST_TO, postDate } from "@/lib/content";
-import { giftFromContent, recordVideo, unfilm } from "@/lib/gift-content";
+import { giftFromContent, planGiftVideo, recordVideo, unfilm } from "@/lib/gift-content";
+import type { BoardRef } from "@/lib/content-board";
 import { ownSeriesId } from "@/lib/series";
 import { optStr, parseDate, str } from "@/lib/format";
 
@@ -61,6 +62,20 @@ export async function moveContent(status: ContentStatus, form: FormData) {
   await giftFromContent(await db.contentItem.update({ where: { id }, data: { status, publishDate: postDate(status, item.publishDate) } }));
   revalidatePath("/", "layout");
   if (status === "POSTED") askWherePosted(id);
+}
+
+/** Drops something on a day of the content calendar, or takes it off (no date). Posted items keep the day they went up. */
+export async function placeContent(ref: BoardRef, date: string | null) {
+  const user = await requireUser();
+  const publishDate = parseDate(date);
+  if (date && !publishDate) return;
+  if ("giftId" in ref) {
+    if (ref.video !== "UNBOXING" && ref.video !== "USING") return;
+    await planGiftVideo(user.id, String(ref.giftId), ref.video, publishDate);
+  } else {
+    await db.contentItem.updateMany({ where: { id: String(ref.id), userId: user.id, status: { not: "POSTED" } }, data: { publishDate } });
+  }
+  revalidatePath("/", "layout");
 }
 
 /** A gifted package's video is filmed: it joins the pipeline under Videoed. */

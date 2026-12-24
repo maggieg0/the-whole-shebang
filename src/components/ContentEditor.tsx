@@ -19,7 +19,7 @@ export function ContentEditor({ item, series, bundles, compact }: { item: Conten
         <form action={moveToBundle} className="flex gap-1">
           <input type="hidden" name="id" value={item.id} />
           <select className="input min-w-0 flex-1 py-1 text-xs" name="bundleId" required defaultValue="" aria-label="Bundle it was unboxed in">
-            <option value="" disabled>Unboxed in a bundle?</option>
+            <option value="" disabled>In a bundle?</option>
             {bundles.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
           </select>
           <button className="btn-soft shrink-0 py-1 text-xs">Move in</button>

@@ -64,7 +64,7 @@ export const AREAS: Area[] = [
     taskArea: "CONSUMER",
     groups: [
       { title: "Content", modules: [
-        { title: "Content Ideas & Pipeline", blurb: "Ideas, videoed, edited & ready, scheduled, posted", href: "/content" },
+        { title: "Content Ideas & Pipeline", blurb: "Ideas, gifted packages to film, videoed, edited & ready, scheduled, posted", href: "/content" },
         { title: "The Archive", blurb: "Everything posted everywhere, by the date it went up", href: "/content/archive" },
         { title: "Series & Long-term Projects", blurb: "The full plan for each one: ideas, what's done and what's left to prepare", href: "/content/series" },
         { title: "Creator To-dos", blurb: "Tasks for the content business", href: "/tasks/consumer" },

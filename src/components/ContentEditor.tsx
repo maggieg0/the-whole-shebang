@@ -1,6 +1,6 @@
 import type { ContentItem } from "@prisma/client";
 import { deleteContent, moveContent, updateContent } from "@/app/(app)/content/actions";
-import { CONTENT_STAGES } from "@/lib/content";
+import { stagesFor } from "@/lib/content";
 import { ContentFields } from "./ContentFields";
 
 /** What opens when you tap a piece of content: move it along, or edit it. */
@@ -9,7 +9,7 @@ export function ContentEditor({ item, series, compact }: { item: ContentItem; se
     <div className="mt-3 space-y-3 border-t border-line pt-3">
       <form className="flex flex-wrap gap-1">
         <input type="hidden" name="id" value={item.id} />
-        {CONTENT_STAGES.filter((c) => c.status !== item.status).map((c) => (
+        {stagesFor(item).filter((c) => c.status !== item.status).map((c) => (
           <button key={c.status} formAction={moveContent.bind(null, c.status)} className="pill bg-champagne/60 hover:bg-champagne">
             Move to {c.label}
           </button>

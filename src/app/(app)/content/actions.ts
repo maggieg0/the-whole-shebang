@@ -4,16 +4,12 @@ import { redirect } from "next/navigation";
 import type { ContentStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { CONTENT_STAGES, POST_TO } from "@/lib/content";
+import { CONTENT_STAGES, POST_TO, postDate } from "@/lib/content";
+import { giftFromContent, recordVideo, unfilm } from "@/lib/gift-content";
 import { ownSeriesId } from "@/lib/series";
-import { optStr, parseDate, str, today } from "@/lib/format";
+import { optStr, parseDate, str } from "@/lib/format";
 
 const STATUSES = CONTENT_STAGES.map((s) => s.status);
-
-/** Posted items need a real date for The Archive: today, unless an earlier one is already set. */
-function postDate(status: ContentStatus, date: Date | null) {
-  return status === "POSTED" && (!date || date > today()) ? today() : date;
-}
 
 async function fields(userId: string, form: FormData) {
   const picked = str(form.get("status")) as ContentStatus;
@@ -50,7 +46,7 @@ export async function updateContent(form: FormData) {
   const id = str(form.get("id"));
   const before = await db.contentItem.findFirst({ where: { id, userId: user.id }, select: { status: true } });
   if (!before) return;
-  await db.contentItem.update({ where: { id }, data });
+  await giftFromContent(await db.contentItem.update({ where: { id }, data }));
   revalidatePath("/", "layout");
   if (data.status === "POSTED" && before.status !== "POSTED") askWherePosted(id);
 }
@@ -62,9 +58,18 @@ export async function moveContent(status: ContentStatus, form: FormData) {
   const id = str(form.get("id"));
   const item = await db.contentItem.findFirst({ where: { id, userId: user.id } });
   if (!item) return;
-  await db.contentItem.update({ where: { id }, data: { status, publishDate: postDate(status, item.publishDate) } });
+  await giftFromContent(await db.contentItem.update({ where: { id }, data: { status, publishDate: postDate(status, item.publishDate) } }));
   revalidatePath("/", "layout");
   if (status === "POSTED") askWherePosted(id);
+}
+
+/** A gifted package's video is filmed: it joins the pipeline under Videoed. */
+export async function markGiftVideoed(form: FormData) {
+  const user = await requireUser();
+  const gift = await db.brandGift.findFirst({ where: { id: str(form.get("giftId")), userId: user.id } });
+  if (!gift) return;
+  await recordVideo(gift, form.get("video") === "USING" ? "USING" : "UNBOXING");
+  revalidatePath("/", "layout");
 }
 
 /** Check a platform on or off. One statement, so quick taps can't overwrite each other. */
@@ -82,6 +87,9 @@ export async function togglePostedTo(form: FormData) {
 
 export async function deleteContent(form: FormData) {
   const user = await requireUser();
-  await db.contentItem.deleteMany({ where: { id: str(form.get("id")), userId: user.id } });
+  const item = await db.contentItem.findFirst({ where: { id: str(form.get("id")), userId: user.id } });
+  if (!item) return;
+  await db.contentItem.delete({ where: { id: item.id } });
+  await unfilm(item);
   revalidatePath("/", "layout");
 }

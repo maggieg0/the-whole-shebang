@@ -1,5 +1,5 @@
 import type { ContentItem } from "@prisma/client";
-import { CONTENT_STAGES } from "@/lib/content";
+import { stagesFor } from "@/lib/content";
 import { dateInput } from "@/lib/format";
 import { Field } from "./ui";
 
@@ -17,7 +17,7 @@ export function ContentFields({ item, compact, series }: { item?: ContentItem; c
       </Field>
       <Field label="Stage" className={span(2)}>
         <select className="input" name="status" defaultValue={item?.status ?? "IDEA"}>
-          {CONTENT_STAGES.map((c) => <option key={c.status} value={c.status}>{c.label}</option>)}
+          {stagesFor(item).map((c) => <option key={c.status} value={c.status}>{c.label}</option>)}
         </select>
       </Field>
       <Field label="Post date" className={span(2)}>

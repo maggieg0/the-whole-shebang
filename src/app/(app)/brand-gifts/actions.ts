@@ -4,6 +4,7 @@ import type { GiftStage, Prisma, VideoStage } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { optStr, parseDate, parseMoney, str, today } from "@/lib/format";
+import { contentFromGift } from "@/lib/gift-content";
 import { guessCarrier, looseDate, parsePasted } from "@/lib/brandgifts";
 
 const VIDEO = ["NOT_STARTED", "RECORDED", "EDITED", "POSTED"];
@@ -54,7 +55,7 @@ export async function addBrandGift(form: FormData) {
   const data = fields(form, user.id);
   if (!data.brand) return;
   data.clientId = await ownClient(user.id, data.clientId);
-  await db.brandGift.create({ data });
+  await contentFromGift(await db.brandGift.create({ data }));
   revalidatePath("/", "layout");
 }
 
@@ -63,7 +64,10 @@ export async function updateBrandGift(form: FormData) {
   const { userId, ...data } = fields(form, user.id);
   if (!data.brand) return;
   data.clientId = await ownClient(userId, data.clientId);
-  await db.brandGift.updateMany({ where: { id: str(form.get("id")), userId }, data });
+  const before = await db.brandGift.findFirst({ where: { id: str(form.get("id")), userId } });
+  if (!before) return;
+  const gift = await db.brandGift.update({ where: { id: before.id }, data });
+  await contentFromGift(gift, before);
   revalidatePath("/", "layout");
 }
 
@@ -85,7 +89,8 @@ export async function stepBrandGift(form: FormData) {
     const order: VideoStage[] = ["NOT_STARTED", "RECORDED", "EDITED", "POSTED"];
     data[what] = order[Math.min(order.indexOf(g[what]) + 1, 3)];
   }
-  await db.brandGift.update({ where: { id: g.id }, data });
+  const gift = await db.brandGift.update({ where: { id: g.id }, data });
+  await contentFromGift(gift, g);
   revalidatePath("/", "layout");
 }
 
@@ -136,6 +141,9 @@ export async function importBrandGifts(form: FormData) {
 
 export async function deleteBrandGift(form: FormData) {
   const user = await requireUser();
-  await db.brandGift.deleteMany({ where: { id: str(form.get("id")), userId: user.id } });
+  const id = str(form.get("id"));
+  // Videos that were never filmed go with its package; filmed ones stay in the pipeline.
+  await db.contentItem.deleteMany({ where: { giftId: id, userId: user.id, status: "IDEA" } });
+  await db.brandGift.deleteMany({ where: { id, userId: user.id } });
   revalidatePath("/", "layout");
 }

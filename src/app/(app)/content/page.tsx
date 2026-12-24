@@ -1,12 +1,14 @@
 import Link from "next/link";
-import type { ContentItem } from "@prisma/client";
+import type { ContentItem, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { CONTENT_STAGES, inArchive, POST_TO } from "@/lib/content";
+import { CONTENT_STAGES, GIFTED_LABEL, inArchive, isIdea, POST_TO } from "@/lib/content";
 import { shortDate } from "@/lib/format";
+import { giftsToFilm } from "@/lib/gift-content";
 import { loadSeries } from "@/lib/series";
 import { PostedChecklist } from "@/components/PostedChecklist";
 import { ContentEditor } from "@/components/ContentEditor";
+import { GiftToFilm } from "@/components/GiftToFilm";
 import { ContentFields, PlatformOptions } from "@/components/ContentFields";
 import { SeriesOutline } from "@/components/SeriesOutline";
 import { AddPanel, PageHeader } from "@/components/ui";
@@ -14,21 +16,67 @@ import { addContent } from "./actions";
 
 export const metadata = { title: "Content" };
 
+type PipelineItem = Prisma.ContentItemGetPayload<{ include: { gift: { select: { postBy: true } } } }>;
+
+/** One stage of the pipeline. The roomy ones on top lay cards two across and scroll when they get long. */
+function Column({ label, count, className = "", roomy, empty, children }: { label: string; count: number; className?: string; roomy?: boolean; empty?: string; children: React.ReactNode }) {
+  return (
+    <section className={`min-w-0 rounded-2xl bg-champagne/40 p-2 ${className}`}>
+      <h2 className="mb-2 flex justify-between px-2 pt-1 text-xs font-semibold text-mocha">
+        {label} <span className="text-taupe">{count}</span>
+      </h2>
+      {count === 0 && empty ? <p className="px-2 pb-2 text-xs text-taupe">{empty}</p> : (
+        <div className={roomy ? "grid max-h-96 items-start gap-2 overflow-y-auto sm:grid-cols-2 lg:max-h-[32rem]" : "space-y-2"}>{children}</div>
+      )}
+    </section>
+  );
+}
+
 export default async function ContentPage({ searchParams }: { searchParams: Promise<{ posted?: string }> }) {
   const user = await requireUser();
-  const [items, series] = await Promise.all([
+  const [items, gifts, series] = await Promise.all([
     db.contentItem.findMany({
       where: { userId: user.id },
+      include: { gift: { select: { postBy: true } } },
       orderBy: [{ publishDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }],
+    }),
+    db.brandGift.findMany({
+      where: giftsToFilm(user.id),
+      orderBy: [{ postBy: { sort: "asc", nulls: "last" } }, { deliveredDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     }),
     loadSeries(user.id),
   ]);
   const seriesNames = series.map((s) => ({ id: s.id, title: s.title }));
 
+  const ideas = items.filter(isIdea);
   const archived = items.filter(inArchive).length;
   const { posted } = await searchParams;
   const justPosted = items.find((i) => i.id === posted && i.status === "POSTED");
   const checked = (i: ContentItem) => POST_TO.filter((p) => i.postedTo.includes(p)).length;
+
+  const card = (item: PipelineItem) => (
+    <div key={item.id} className="card p-3">
+      <details>
+        <summary className="cursor-pointer list-none">
+          <div className="text-sm font-medium">{item.title}</div>
+          <div className="mt-1 flex flex-wrap gap-1 text-xs text-mocha">
+            {item.giftId && <span className="pill bg-champagne text-mocha">Gifted</span>}
+            {item.platform && <span className="pill bg-blush text-burgundy">{item.platform}</span>}
+            {item.seriesId && <span className="pill bg-mist text-olive">{seriesNames.find((s) => s.id === item.seriesId)?.title}</span>}
+            {item.publishDate && <span>{shortDate(item.publishDate)}</span>}
+            {item.gift?.postBy && item.status !== "POSTED" && <span>Post by {shortDate(item.gift.postBy)}</span>}
+          </div>
+        </summary>
+        <ContentEditor item={item} series={seriesNames} compact />
+      </details>
+      {item.status === "POSTED" && (
+        <div className="mt-2 border-t border-line pt-2">
+          <div className="mb-1 text-xs text-mocha">Posted to {checked(item)} of {POST_TO.length}</div>
+          <PostedChecklist item={item} />
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <>
@@ -55,39 +103,17 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
         </form>
       </AddPanel>
 
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
-        {CONTENT_STAGES.map((col) => {
+      <div className="mb-3 grid gap-3 lg:grid-cols-2">
+        <Column label="Ideas" count={ideas.length} roomy empty="No ideas waiting. Add one above.">{ideas.map(card)}</Column>
+        <Column label={GIFTED_LABEL} count={gifts.length} roomy empty="Nothing to film. A package shows up here once it's marked delivered in Brand Gifting.">
+          {gifts.map((g) => <GiftToFilm key={g.id} gift={g} />)}
+        </Column>
+      </div>
+
+      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+        {CONTENT_STAGES.filter((col) => col.status !== "IDEA").map((col) => {
           const list = items.filter((i) => i.status === col.status && !inArchive(i));
-          return (
-            <section key={col.status} className="w-64 shrink-0 snap-start rounded-2xl bg-champagne/40 p-2 lg:w-auto">
-              <h2 className="mb-2 flex justify-between px-2 pt-1 text-xs font-semibold text-mocha">
-                {col.label} <span className="text-taupe">{list.length}</span>
-              </h2>
-              <div className="space-y-2">
-                {list.map((item) => (
-                  <div key={item.id} className="card p-3">
-                  <details>
-                    <summary className="cursor-pointer list-none">
-                      <div className="text-sm font-medium">{item.title}</div>
-                      <div className="mt-1 flex flex-wrap gap-1 text-xs text-mocha">
-                        {item.platform && <span className="pill bg-blush text-burgundy">{item.platform}</span>}
-                        {item.seriesId && <span className="pill bg-mist text-olive">{seriesNames.find((s) => s.id === item.seriesId)?.title}</span>}
-                        {item.publishDate && <span>{shortDate(item.publishDate)}</span>}
-                      </div>
-                    </summary>
-                    <ContentEditor item={item} series={seriesNames} compact />
-                  </details>
-                  {item.status === "POSTED" && (
-                    <div className="mt-2 border-t border-line pt-2">
-                      <div className="mb-1 text-xs text-mocha">Posted to {checked(item)} of {POST_TO.length}</div>
-                      <PostedChecklist item={item} />
-                    </div>
-                  )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          );
+          return <Column key={col.status} label={col.label} count={list.length} className="w-64 shrink-0 snap-start lg:w-auto">{list.map(card)}</Column>;
         })}
       </div>
 

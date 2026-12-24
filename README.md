@@ -10,7 +10,7 @@ Life is organized like a set of companies ("areas"), each with its own home page
 | Area | Live now |
 | --- | --- |
 | Work | Work to-dos (with payroll, month-end and business-day repeats), My Day |
-| Consumer Core | Content ideas & pipeline (with a posted-to checklist and The Archive), series & long-term projects, creator to-dos, clients & prospects (each with its own dashboard), brand gifting, dream brands, receivables |
+| Consumer Core | Content ideas & pipeline (with unboxing and using videos pulled in from Brand Gifting, a posted-to checklist and The Archive), series & long-term projects, creator to-dos, clients & prospects (each with its own dashboard), brand gifting, dream brands, receivables |
 | Home & Auto | Chores & home to-dos, grocery list, home projects, inventory with apartment map, pantry expirations, package tracking, returns & warranties, renewals (car registration, license/ID, passport), car maintenance |
 | Finance | Accounts payable, subscriptions (keep/cancel), expense management & budget, accounts receivable, credit score, 401(k), savings, savings goals, accounts & logins (never passwords) |
 | Health & Wellness | Energy, mood, steps, water, sleep, weight, workouts, supplements & meds, doctor & dental, pantry, recipes, groceries, routines, health to-dos |

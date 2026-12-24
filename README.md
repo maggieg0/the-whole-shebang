@@ -72,6 +72,7 @@ npm run dev               # http://localhost:3000
 
 - **Social numbers:** a scheduled Claude task reads Metricool and posts its report (`{headers, rows}`) to the private link from "Turn on daily updates" (`POST /api/analytics/<secret>`). Metricool's field ids are mapped in `src/lib/analytics.ts`. The app stores only a hash of the link's secret.
 - **ShopMy, LTK, Amazon, Walmart, Linktree:** upload a downloaded CSV or type in the month (`src/lib/creator-earnings.ts`). Uploading the same days again replaces them.
+- **ShopMy weekly emails:** read from connected Gmail accounts during the mail sync (`src/lib/connect/shopmy.ts`, up to a year back). `weekRows()` combines them with uploaded and typed-in numbers so nothing counts twice.
 - **Paid partnerships:** receivables of kind "Brand deal", counted once they're marked paid.
 
 ## Email & calendar connections

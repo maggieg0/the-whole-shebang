@@ -122,3 +122,42 @@ export async function saveEarnings(userId: string, source: string, rows: Earning
     await tx.creatorEarning.deleteMany({ where: { userId, source, clicks: null, orders: null, commissionCents: null } });
   }, { timeout: 30_000 });
 }
+
+export type Week = { source: string; start: Date; end: Date; clicks: number; orders: number; commissionCents: number };
+type Row = { source: string; date: Date; monthly: boolean; clicks: number | null; orders: number | null; commissionCents: number | null };
+const DAY = 86_400_000;
+
+/**
+ * Turns weekly email totals into rows that can be added to uploaded and typed-in ones without counting anything twice.
+ * - Days already covered by an uploaded report are taken off the week's total, and only the rest is added.
+ * - A month that was typed in (or uploaded as one total) wins over the weeks inside it.
+ * - A week that crosses into a new month is split by its number of days in each.
+ */
+export function weekRows(weeks: Week[], rows: Row[]): Row[] {
+  const out: Row[] = [];
+  for (const w of weeks) {
+    const mine = rows.filter((r) => r.source === w.source);
+    const days = Array.from({ length: Math.round((w.end.getTime() - w.start.getTime()) / DAY) + 1 }, (_, i) => new Date(w.start.getTime() + i * DAY));
+    const byMonth = new Map<number, Row>();
+    for (const k of ["clicks", "orders", "commissionCents"] as Num[]) {
+      const daily = mine.filter((r) => !r.monthly && r[k] != null && r.date >= w.start && r.date <= w.end);
+      const covered = new Set(daily.map((r) => r.date.getTime()));
+      const left = w[k] - daily.reduce((s, r) => s + r[k]!, 0);
+      const free = days.filter((d) => !covered.has(d.getTime()));
+      if (free.length === 0 || (covered.size > 0 && left <= 0)) continue;
+      const months = [...new Set(free.map((d) => startOfMonth(d).getTime()))];
+      let given = 0;
+      months.forEach((m, i) => {
+        const inMonth = free.filter((d) => startOfMonth(d).getTime() === m);
+        const part = i === months.length - 1 ? left - given : Math.round((left * inMonth.length) / free.length);
+        given += part;
+        if (mine.some((r) => r.monthly && r[k] != null && r.date.getTime() === m)) return;
+        const row = byMonth.get(m) ?? { source: w.source, date: inMonth.at(-1)!, monthly: false, clicks: null, orders: null, commissionCents: null };
+        row[k] = part;
+        byMonth.set(m, row);
+      });
+    }
+    out.push(...byMonth.values());
+  }
+  return out;
+}

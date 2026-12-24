@@ -28,6 +28,7 @@ model User {
   tasks        Task[]
   content      ContentItem[]
   creatorEarnings CreatorEarning[]
+  creatorWeeks CreatorWeek[]
   series       Series[]
   categories   BudgetCategory[]
   transactions Transaction[]
@@ -378,6 +379,24 @@ model CreatorEarning {
   updatedAt       DateTime @updatedAt
 
   @@unique([userId, source, date, monthly])
+}
+
+/// Weekly totals read from ShopMy's "Week of ..." emails. Counted by weekRows() in src/lib/creator-earnings.ts.
+model CreatorWeek {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source          String
+  start           DateTime
+  end             DateTime
+  clicks          Int
+  orders          Int
+  salesCents      Int?
+  commissionCents Int
+  messageId       String // the Gmail message it came from
+  createdAt       DateTime @default(now())
+
+  @@unique([userId, source, start])
 }
 
 /// One flexible list table powers many simple lists (books, favorite finds, packing lists, recipes…).

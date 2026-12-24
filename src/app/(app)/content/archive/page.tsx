@@ -25,6 +25,7 @@ export default async function ArchivePage() {
     orderBy: [{ publishDate: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
   });
   const items = posted.filter(inArchive);
+  const seriesNames = await db.series.findMany({ where: { userId: user.id }, select: { id: true, title: true }, orderBy: { title: "asc" } });
 
   return (
     <>
@@ -55,7 +56,7 @@ export default async function ArchivePage() {
                               <PostedChecklist item={item} wide />
                               <form action={updateContent} className="space-y-3">
                                 <input type="hidden" name="id" value={item.id} />
-                                <ContentFields item={item} />
+                                <ContentFields item={item} series={seriesNames} />
                                 <div className="flex justify-between">
                                   <button className="btn">Save</button>
                                   <button formAction={deleteContent} className="btn-danger">Delete</button>

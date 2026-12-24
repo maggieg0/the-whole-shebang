@@ -12,6 +12,7 @@ export async function GET() {
     user,
     tasks: await db.task.findMany({ where }),
     content: await db.contentItem.findMany({ where }),
+    series: await db.series.findMany({ where }),
     clients: await db.client.findMany({ where }),
     receivables: await db.receivable.findMany({ where }),
     budgetCategories: await db.budgetCategory.findMany({ where }),

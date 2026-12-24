@@ -4,19 +4,26 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { CONTENT_STAGES, inArchive, POST_TO } from "@/lib/content";
 import { shortDate } from "@/lib/format";
+import { loadSeries } from "@/lib/series";
 import { PostedChecklist } from "@/components/PostedChecklist";
+import { ContentEditor } from "@/components/ContentEditor";
 import { ContentFields, PlatformOptions } from "@/components/ContentFields";
+import { SeriesOutline } from "@/components/SeriesOutline";
 import { AddPanel, PageHeader } from "@/components/ui";
-import { addContent, deleteContent, moveContent, updateContent } from "./actions";
+import { addContent } from "./actions";
 
 export const metadata = { title: "Content" };
 
 export default async function ContentPage({ searchParams }: { searchParams: Promise<{ posted?: string }> }) {
   const user = await requireUser();
-  const items = await db.contentItem.findMany({
-    where: { userId: user.id },
-    orderBy: [{ publishDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }],
-  });
+  const [items, series] = await Promise.all([
+    db.contentItem.findMany({
+      where: { userId: user.id },
+      orderBy: [{ publishDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }],
+    }),
+    loadSeries(user.id),
+  ]);
+  const seriesNames = series.map((s) => ({ id: s.id, title: s.title }));
 
   const archived = items.filter(inArchive).length;
   const { posted } = await searchParams;
@@ -43,7 +50,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
       )}
       <AddPanel label="Add content" open={items.length === 0}>
         <form action={addContent} className="space-y-3">
-          <ContentFields />
+          <ContentFields series={seriesNames} />
           <button className="btn">Add</button>
         </form>
       </AddPanel>
@@ -64,32 +71,11 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
                       <div className="text-sm font-medium">{item.title}</div>
                       <div className="mt-1 flex flex-wrap gap-1 text-xs text-mocha">
                         {item.platform && <span className="pill bg-blush text-burgundy">{item.platform}</span>}
+                        {item.seriesId && <span className="pill bg-mist text-olive">{seriesNames.find((s) => s.id === item.seriesId)?.title}</span>}
                         {item.publishDate && <span>{shortDate(item.publishDate)}</span>}
                       </div>
                     </summary>
-                    <div className="mt-3 space-y-3 border-t border-line pt-3">
-                      <form className="flex flex-wrap gap-1">
-                        <input type="hidden" name="id" value={item.id} />
-                        {CONTENT_STAGES.filter((c) => c.status !== item.status).map((c) => (
-                          <button key={c.status} formAction={moveContent.bind(null, c.status)} className="pill bg-champagne/60 hover:bg-champagne">
-                            Move to {c.label}
-                          </button>
-                        ))}
-                      </form>
-                      {item.link && (
-                        <a href={item.link} target="_blank" rel="noreferrer" className="block truncate text-xs text-rosewood underline">
-                          {item.link}
-                        </a>
-                      )}
-                      <form action={updateContent} className="space-y-3">
-                        <input type="hidden" name="id" value={item.id} />
-                        <ContentFields item={item} compact />
-                        <div className="flex justify-between">
-                          <button className="btn">Save</button>
-                          <button formAction={deleteContent} className="btn-danger">Delete</button>
-                        </div>
-                      </form>
-                    </div>
+                    <ContentEditor item={item} series={seriesNames} compact />
                   </details>
                   {item.status === "POSTED" && (
                     <div className="mt-2 border-t border-line pt-2">
@@ -104,6 +90,8 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
           );
         })}
       </div>
+
+      <SeriesOutline series={series} />
     </>
   );
 }

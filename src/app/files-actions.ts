@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { str } from "@/lib/format";
 import { MAX_FILE, type FileKind } from "@/lib/files-shared";
 
-const KINDS: FileKind[] = ["task", "errand", "sale", "list"];
+const KINDS: FileKind[] = ["task", "errand", "sale", "list", "series"];
 const OK = /^(image\/|application\/pdf$)/;
 
 async function ownsIt(userId: string, kind: FileKind, id: string) {
@@ -14,6 +14,7 @@ async function ownsIt(userId: string, kind: FileKind, id: string) {
     case "task": return !!(await db.task.findFirst({ where, select: { id: true } }));
     case "errand": return !!(await db.errand.findFirst({ where, select: { id: true } }));
     case "sale": return !!(await db.sale.findFirst({ where, select: { id: true } }));
+    case "series": return !!(await db.series.findFirst({ where, select: { id: true } }));
     case "list": return !!(await db.listItem.findFirst({ where, select: { id: true } }));
   }
 }

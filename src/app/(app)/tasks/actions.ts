@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import type { Repeat, TaskArea } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { ownSeriesId } from "@/lib/series";
 import { hasSubtasks } from "@/lib/subtasks";
 import { alignToRule, nextOccurrence, optStr, parseDate, str, today } from "@/lib/format";
 
@@ -39,7 +40,8 @@ export async function addTask(form: FormData) {
   if (data.repeat !== "NONE" && !data.dueDate) data.dueDate = today();
   // Calendar rules (end of month, business days) snap the first date onto the rule.
   if (data.dueDate) data.dueDate = alignToRule(data.dueDate, data.repeat);
-  await db.task.create({ data: { ...data, area, userId: user.id } });
+  const seriesId = await ownSeriesId(user.id, form.get("seriesId"));
+  await db.task.create({ data: { ...data, area, seriesId, userId: user.id } });
   refresh();
 }
 
@@ -83,7 +85,7 @@ export async function toggleTask(form: FormData) {
     const steps = await db.subtask.findMany({ where: { taskId: task.id }, orderBy: { sort: "asc" } });
     await db.task.create({
       data: {
-        userId: user.id, area: task.area, title: task.title, notes: task.notes, priority: task.priority, repeat: task.repeat, timeOfDay: task.timeOfDay, assignedBy: task.assignedBy, dueDate: next,
+        userId: user.id, area: task.area, title: task.title, notes: task.notes, priority: task.priority, repeat: task.repeat, timeOfDay: task.timeOfDay, assignedBy: task.assignedBy, seriesId: task.seriesId, dueDate: next,
         ...(steps.length ? { subtasks: { create: steps.map((x) => ({ title: x.title, sort: x.sort })) } } : {}),
       },
     });
@@ -101,7 +103,8 @@ export async function deleteTask(form: FormData) {
 export async function clearDone(form: FormData) {
   const user = await requireUser();
   const area = str(form.get("area")) as TaskArea;
-  await db.task.deleteMany({ where: { userId: user.id, area, done: true } });
+  // Finished prep stays: it's the "what we've done" list on its series or project.
+  await db.task.deleteMany({ where: { userId: user.id, area, done: true, seriesId: null } });
   refresh();
 }
 

@@ -1,4 +1,5 @@
 import { smsConfigured } from "@/lib/sms";
+import { isConfigured } from "@/lib/connect/oauth";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { AREAS } from "@/lib/registry";
@@ -42,6 +43,8 @@ export default async function StatusPage() {
     { name: "Database", ok: dbOk, detail: dbOk ? `Connected · answered in ${dbMs} ms` : "Can't reach the database" },
     { name: "Sign-in", ok: !!process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 16, detail: "Session key is set" },
     { name: "Time zone", ok: true, detail: TZ },
+    { name: "Gmail sign-in", ok: isConfigured("google"), detail: isConfigured("google") ? "Google keys are set" : "GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET missing in Railway" },
+    { name: "Outlook sign-in", ok: isConfigured("microsoft"), detail: isConfigured("microsoft") ? "Microsoft keys are set" : "MICROSOFT_CLIENT_ID / MICROSOFT_CLIENT_SECRET missing in Railway" },
     { name: "Weather", ok: true, detail: `Open-Meteo · ${home}` },
     { name: "Text messages", ok: smsConfigured(), detail: smsConfigured() ? "Twilio connected" : "Add Twilio keys to turn on the morning text" },
   ];

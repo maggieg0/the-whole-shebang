@@ -16,16 +16,17 @@ export async function GET(req: Request, ctx: { params: Promise<{ provider: strin
   if (err) return back(`error=${encodeURIComponent(err.includes("AADSTS65001") || /admin|consent/i.test(err) ? "Your company needs to approve this app before you can connect. See the note under Outlook." : err.slice(0, 200))}`);
 
   const user = await getUser();
-  if (!user) return NextResponse.redirect(`${origin}/login`);
   try {
+    // The signed state says who started the sign-in, so this works even without the app's cookie.
     const userId = await readState(url.searchParams.get("state") ?? "", p);
-    if (userId !== user.id) throw new Error("This sign-in was started from a different account.");
+    if (user && userId !== user.id) throw new Error("This sign-in was started from a different account.");
+    if (!(await db.user.findUnique({ where: { id: userId }, select: { id: true } }))) throw new Error("Couldn't find your account. Sign in and try again.");
     const { email, secret } = await exchangeCode(req, p, url.searchParams.get("code") ?? "");
     if (!email) throw new Error("Couldn't read the account's email address.");
     const providerEnum = p === "google" ? "GOOGLE" : "MICROSOFT";
     const acc = await db.mailAccount.upsert({
-      where: { userId_provider_email: { userId: user.id, provider: providerEnum, email } },
-      create: { userId: user.id, provider: providerEnum, email, secret: seal(secret) },
+      where: { userId_provider_email: { userId, provider: providerEnum, email } },
+      create: { userId, provider: providerEnum, email, secret: seal(secret) },
       update: { secret: seal(secret), status: "ok", lastError: null },
     });
     await syncAccount(acc);

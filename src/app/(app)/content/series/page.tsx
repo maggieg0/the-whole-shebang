@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { contentStage } from "@/lib/content";
+import { contentStage, numberedTitle } from "@/lib/content";
 import { shortDate } from "@/lib/format";
 import { loadSeries, seriesProgress } from "@/lib/series";
 import { PlatformOptions } from "@/components/ContentFields";
@@ -61,9 +61,9 @@ export default async function SeriesPage() {
                 </div>
                 {s.outline && <p className="mt-2 max-w-3xl text-sm text-mocha">{s.outline}</p>}
                 <div className="mt-4 grid gap-5 border-t border-line pt-4 md:grid-cols-3">
-                  <Peek title="Ideas & in the works" none="No ideas yet" lines={[...p.inWork, ...p.ideas].map((c) => ({ id: c.id, text: c.title, side: contentStage(c.status).label }))} />
+                  <Peek title="Ideas & in the works" none="No ideas yet" lines={[...p.inWork, ...p.ideas].sort((a, b) => (a.number ?? 0) - (b.number ?? 0)).map((c) => ({ id: c.id, text: numberedTitle(c), side: contentStage(c.status).label }))} />
                   <Peek title="Left to prepare" none="Nothing left to prepare" lines={p.toPrepare.map((t) => ({ id: t.id, text: t.title, side: shortDate(t.dueDate) }))} />
-                  <Peek title="Done so far" none="Nothing done yet" lines={[...p.posted.map((c) => ({ id: c.id, text: c.title, side: "Posted" })), ...p.prepared.map((t) => ({ id: t.id, text: t.title }))]} />
+                  <Peek title="Done so far" none="Nothing done yet" lines={[...p.posted.map((c) => ({ id: c.id, text: numberedTitle(c), side: "Posted" })), ...p.prepared.map((t) => ({ id: t.id, text: t.title }))]} />
                 </div>
               </article>
             );

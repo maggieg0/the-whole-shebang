@@ -2,10 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { CONTENT_STAGES } from "@/lib/content";
+import { CONTENT_STAGES, numberedTitle } from "@/lib/content";
 import { shortDate } from "@/lib/format";
 import { loadOneSeries, SERIES_KIND, seriesProgress, seriesStatus } from "@/lib/series";
 import { ContentEditor } from "@/components/ContentEditor";
+import { ContentNumber } from "@/components/ContentNumber";
 import { PlatformOptions } from "@/components/ContentFields";
 import { Files } from "@/components/Files";
 import { QuickAddTask } from "@/components/QuickAddTask";
@@ -22,7 +23,7 @@ export default async function SeriesDetail({ params }: { params: Promise<{ id: s
   if (!s) notFound();
   const [names, loose] = await Promise.all([
     db.series.findMany({ where: { userId: user.id }, select: { id: true, title: true }, orderBy: { title: "asc" } }),
-    db.contentItem.findMany({ where: { userId: user.id, seriesId: null }, select: { id: true, title: true }, orderBy: { createdAt: "desc" } }),
+    db.contentItem.findMany({ where: { userId: user.id, seriesId: null }, select: { id: true, title: true, number: true }, orderBy: { number: "asc" } }),
   ]);
   const p = seriesProgress(s);
   const facts = [["Goal", s.goal], ["How often / how many", s.cadence], ["Platform", s.platform], ["Started", shortDate(s.startDate)], ["Target", shortDate(s.targetDate)]].filter(([, v]) => v);
@@ -62,7 +63,7 @@ export default async function SeriesDetail({ params }: { params: Promise<{ id: s
                       <li key={item.id} className="py-2">
                         <details>
                           <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 text-sm">
-                            <span>{item.title}</span>
+                            <span><ContentNumber n={item.number} />{item.title}</span>
                             {item.publishDate && <span className="shrink-0 text-xs text-mocha">{shortDate(item.publishDate)}</span>}
                           </summary>
                           <ContentEditor item={item} series={names} />
@@ -84,7 +85,7 @@ export default async function SeriesDetail({ params }: { params: Promise<{ id: s
                 <input type="hidden" name="seriesId" value={s.id} />
                 <select className="input min-w-0 flex-1" name="contentId" required defaultValue="" aria-label="Something already in the pipeline">
                   <option value="" disabled>Bring in something already in the pipeline…</option>
-                  {loose.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                  {loose.map((c) => <option key={c.id} value={c.id}>{numberedTitle(c)}</option>)}
                 </select>
                 <button className="btn-soft">Bring it in</button>
               </form>
@@ -100,7 +101,7 @@ export default async function SeriesDetail({ params }: { params: Promise<{ id: s
                       <li key={item.id} className="py-2">
                         <details>
                           <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 text-sm">
-                            <span>{item.title}</span>
+                            <span><ContentNumber n={item.number} />{item.title}</span>
                             <span className="shrink-0 text-xs text-mocha">Posted {shortDate(item.publishDate)}</span>
                           </summary>
                           <ContentEditor item={item} series={names} />

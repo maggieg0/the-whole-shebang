@@ -19,6 +19,24 @@ const TO_CONTENT: Record<VideoStage, ContentStatus> = { NOT_STARTED: "IDEA", REC
 export const giftsToFilm = (userId: string) =>
   ({ userId, stage: "DELIVERED", OR: [{ unboxing: "NOT_STARTED" }, { usingVideo: "NOT_STARTED" }] }) satisfies Prisma.BrandGiftWhereInput;
 
+/**
+ * Gives each delivered package's next video its place in the pipeline, and with it a number: the unboxing once the
+ * package is delivered, the using / wearing video once the unboxing is filmed. Safe to call again. Call it after gifts change.
+ */
+export async function addVideosToFilm(userId: string) {
+  const gifts = await db.brandGift.findMany({
+    where: giftsToFilm(userId),
+    include: { content: { select: { giftVideo: true } } },
+    orderBy: [{ deliveredDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+  });
+  const data = gifts.flatMap((g) => {
+    const giftVideo = nextToFilm(g);
+    if (g[VIDEOS[giftVideo].stage] !== "NOT_STARTED" || g.content.some((c) => c.giftVideo === giftVideo)) return [];
+    return [{ userId, giftId: g.id, giftVideo, title: giftVideoTitle(g, giftVideo) }];
+  });
+  if (data.length) await db.contentItem.createMany({ data, skipDuplicates: true });
+}
+
 /** The one to film next: the unboxing first, then the using / wearing video once that's recorded. */
 export const nextToFilm = (g: Pick<BrandGift, "unboxing">): GiftVideo => (g.unboxing === "NOT_STARTED" ? "UNBOXING" : "USING");
 
@@ -28,12 +46,12 @@ const giftVideoTitle = (g: Pick<BrandGift, "brand">, video: GiftVideo) => `${g.b
 export async function giftVideosToPlan(userId: string) {
   const gifts = await db.brandGift.findMany({
     where: giftsToFilm(userId),
-    include: { content: { where: { publishDate: { not: null } }, select: { giftVideo: true } } },
-    orderBy: [{ postBy: { sort: "asc", nulls: "last" } }, { deliveredDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+    include: { content: { select: { giftVideo: true, publishDate: true, number: true } } },
+    orderBy: [{ deliveredDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
   });
   return gifts.flatMap((gift) => {
-    const video = KINDS.find((k) => gift[VIDEOS[k].stage] === "NOT_STARTED" && !gift.content.some((c) => c.giftVideo === k));
-    return video ? [{ gift, video, title: giftVideoTitle(gift, video) }] : [];
+    const video = KINDS.find((k) => gift[VIDEOS[k].stage] === "NOT_STARTED" && !gift.content.some((c) => c.giftVideo === k && c.publishDate));
+    return video ? [{ gift, video, title: giftVideoTitle(gift, video), number: gift.content.find((c) => c.giftVideo === video)?.number ?? null }] : [];
   });
 }
 
@@ -54,20 +72,24 @@ export async function giftFromContent(item: ContentItem) {
     await db.brandGift.updateMany({ where: { bundleId: item.id }, data: { unboxing: TO_VIDEO[item.status] } });
     if (item.status === "POSTED" && item.link) await db.brandGift.updateMany({ where: { bundleId: item.id, unboxingLink: null }, data: { unboxingLink: item.link } });
   }
-  if (!item.giftId || !item.giftVideo) return;
-  const v = VIDEOS[item.giftVideo];
-  const gift = await db.brandGift.findUnique({ where: { id: item.giftId } });
-  if (!gift) return;
-  await db.brandGift.update({
-    where: { id: gift.id },
-    data: { [v.stage]: TO_VIDEO[item.status], [v.link]: gift[v.link] ?? (item.status === "POSTED" ? item.link : null) },
-  });
+  const gift = item.giftId && item.giftVideo ? await db.brandGift.findUnique({ where: { id: item.giftId } }) : null;
+  if (gift) {
+    const v = VIDEOS[item.giftVideo!];
+    await db.brandGift.update({
+      where: { id: gift.id },
+      data: { [v.stage]: TO_VIDEO[item.status], [v.link]: gift[v.link] ?? (item.status === "POSTED" ? item.link : null) },
+    });
+  }
+  await addVideosToFilm(item.userId);
 }
 
 /** Brand Gifting -> pipeline: call after a gift is saved, with how it was before (nothing for a new one). */
 export async function contentFromGift(gift: BrandGift, before?: BrandGift) {
   for (const giftVideo of KINDS) {
     const v = VIDEOS[giftVideo];
+    if (before && before.brand !== gift.brand) { // follow the new name, unless the video was given its own title
+      await db.contentItem.updateMany({ where: { giftId: gift.id, giftVideo, title: giftVideoTitle(before, giftVideo) }, data: { title: giftVideoTitle(gift, giftVideo) } });
+    }
     const stage = gift[v.stage];
     if (stage === (before?.[v.stage] ?? "NOT_STARTED")) continue;
     if (giftVideo === "UNBOXING" && gift.bundleId) { // the bundle is its video, unless it has to be filmed again
@@ -80,11 +102,12 @@ export async function contentFromGift(gift: BrandGift, before?: BrandGift) {
     if (item) {
       if (TO_VIDEO[item.status] === stage) continue; // already there (Scheduled counts as edited)
       await db.contentItem.update({ where, data: { status, publishDate: postDate(status, item.publishDate), link: item.link ?? gift[v.link] } });
-    } else if (status !== "IDEA") { // unfilmed ones are listed straight from the gift
+    } else if (status !== "IDEA") { // addVideosToFilm takes care of unfilmed ones
       const create = { userId: gift.userId, giftId: gift.id, giftVideo, title: giftVideoTitle(gift, giftVideo), status, publishDate: postDate(status, null), link: gift[v.link] };
       await db.contentItem.upsert({ where, create, update: { status } });
     }
   }
+  await addVideosToFilm(gift.userId);
 }
 
 /** Marks one video filmed. A second tap finds it already recorded and leaves it alone. */
@@ -105,11 +128,23 @@ export async function bundleUnboxing(item: ContentItem, bundle: ContentItem) {
     db.contentItem.delete({ where: { id: item.id } }),
     ...(listed ? [] : [db.contentItem.update({ where: { id: bundle.id }, data: { notes: [bundle.notes, gift.brand].filter(Boolean).join("\n") } })]),
   ]);
+  await addVideosToFilm(item.userId);
 }
 
-/** A deleted video that wasn't posted still has to be filmed, so its package goes back to the to-film list. Call before deleting. */
-export async function unfilm(item: ContentItem) {
+/**
+ * Deletes a piece of content. A video that wasn't posted still has to be filmed, so its package goes back to the
+ * to-film list, and a gifted video keeps its number there instead of coming back as a new one.
+ */
+export async function removeContent(item: ContentItem) {
   if (item.status !== "POSTED") await db.brandGift.updateMany({ where: { bundleId: item.id }, data: { unboxing: "NOT_STARTED" } });
-  if (!item.giftId || !item.giftVideo || item.status === "POSTED") return;
-  await db.brandGift.update({ where: { id: item.giftId }, data: { [VIDEOS[item.giftVideo].stage]: "NOT_STARTED" } });
+  if (item.giftId && item.giftVideo && item.status !== "POSTED") {
+    const gift = await db.brandGift.update({ where: { id: item.giftId }, data: { [VIDEOS[item.giftVideo].stage]: "NOT_STARTED" } });
+    await db.contentItem.update({
+      where: { id: item.id },
+      data: { title: giftVideoTitle(gift, item.giftVideo), status: "IDEA", publishDate: null, platform: null, link: null, notes: null, seriesId: null, postedTo: [] },
+    });
+  } else {
+    await db.contentItem.delete({ where: { id: item.id } });
+  }
+  await addVideosToFilm(item.userId);
 }

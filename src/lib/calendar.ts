@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { numberedTitle } from "./content";
 import { TZ, money } from "./format";
 import { areaByTask } from "./registry";
 
@@ -12,7 +13,7 @@ export async function eventsBetween(userId: string, from: Date, to: Date): Promi
   const [tasks, bills, content, contacts, records, receivables, series, external] = await Promise.all([
     db.task.findMany({ where: { userId, dueDate: range }, orderBy: { priority: "asc" } }),
     db.bill.findMany({ where: { userId, active: true, dueDate: range } }),
-    db.contentItem.findMany({ where: { userId, publishDate: range } }),
+    db.contentItem.findMany({ where: { userId, publishDate: range }, orderBy: { number: "asc" } }),
     db.contact.findMany({ where: { userId, birthday: { not: null } } }),
     db.maintenanceRecord.findMany({ where: { vehicle: { userId }, nextDueDate: range }, include: { vehicle: true } }),
     db.receivable.findMany({ where: { userId, receivedDate: null, expectedDate: range } }),
@@ -24,7 +25,7 @@ export async function eventsBetween(userId: string, from: Date, to: Date): Promi
   const add = (e: CalEvent) => out.set(key(e.date), [...(out.get(key(e.date)) ?? []), e]);
   for (const t of tasks) add({ date: t.dueDate!, title: t.title, kind: "Task", href: `/tasks/${areaByTask(t.area).slug}`, done: t.done });
   for (const b of bills) add({ date: b.dueDate, title: `${b.name} ${money(b.amountCents)}`, kind: "Bill", href: "/bills" });
-  for (const c of content) add({ date: c.publishDate!, title: c.title, kind: "Content", href: "/content", done: c.status === "POSTED" });
+  for (const c of content) add({ date: c.publishDate!, title: numberedTitle(c), kind: "Content", href: "/content", done: c.status === "POSTED" });
   for (const s of series) add({ date: s.targetDate!, title: `${s.title} target date`, kind: "Content", href: `/content/series/${s.id}` });
   for (const r of records) add({ date: r.nextDueDate!, title: `${r.service} · ${r.vehicle.name}`, kind: "Car", href: "/car" });
   for (const r of receivables) add({ date: r.expectedDate!, title: `${r.source} ${money(r.amountCents)}`, kind: "Money in", href: "/receivables" });

@@ -66,6 +66,10 @@ npm run dev               # http://localhost:3000
 - Money is stored in cents; calendar dates are stored at midnight UTC.
 - Native app later: the data layer is plain Postgres, so an Expo app can be added on top with an API.
 
+## Content numbers
+
+Every content item has a permanent number (#001), given out by a database trigger when it's added and never reused. Lists sort by it. A gifted package's unboxing gets one when the package is delivered and its using / wearing video when the unboxing is filmed (`addVideosToFilm` in `src/lib/gift-content.ts`, called after gifts change).
+
 ## Creator analytics
 
 `/growth` shows followers, engagement, link clicks and money made. Numbers come in three ways:

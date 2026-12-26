@@ -15,7 +15,7 @@ export const seriesStatus = (status: SeriesStatus) => SERIES_STATUS.find((s) => 
 
 /** Everything a series page needs: its content, and its prep to-dos with the next one due first. */
 const include = {
-  content: { orderBy: [{ publishDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }] },
+  content: { orderBy: { number: "asc" } },
   tasks: { orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "asc" }, { createdAt: "asc" }] },
 } satisfies Prisma.SeriesInclude;
 

@@ -16,14 +16,17 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
       // An unfilmed gifted video without a day is listed from its package instead.
       where: { userId: user.id, NOT: [{ publishDate: null, status: "POSTED" }, { publishDate: null, status: "IDEA", giftId: { not: null } }] },
       include: { gift: { select: { postBy: true } } },
-      orderBy: [{ publishDate: "asc" }, { createdAt: "desc" }],
+      orderBy: { number: "asc" },
     }),
     giftVideosToPlan(user.id),
   ]);
-  const toPlan: BoardItem[] = giftVideos.map(({ gift, video, title }) => ({
-    key: giftKey(gift.id, video), ref: { giftId: gift.id, video }, title, platform: null, status: "IDEA",
+  const toPlan: BoardItem[] = giftVideos.map(({ gift, video, title, number }) => ({
+    key: giftKey(gift.id, video), ref: { giftId: gift.id, video }, title, number, platform: null, status: "IDEA",
     gifted: true, date: null, postBy: dateInput(gift.postBy) || null, archived: false,
   }));
 
-  return <ContentBoard items={[...content.map(toBoardItem), ...toPlan]} today={dateInput(t)} startMonth={dateInput(month)} />;
+  // In number order, on every day and in the lists beside the calendar.
+  const items = [...content.map(toBoardItem), ...toPlan].sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity));
+
+  return <ContentBoard items={items} today={dateInput(t)} startMonth={dateInput(month)} />;
 }

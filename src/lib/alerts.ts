@@ -1,7 +1,7 @@
 // Notifications are worked out live from your data, so they're never stale.
 import { db } from "./db";
 import { addDays, money, parseDate, shortDate, startOfMonth, today } from "./format";
-import { isPenciled } from "./content";
+import { isPenciled, numberedTitle } from "./content";
 import { getCard } from "./infocard";
 import { shopMyAlerts } from "./shopmy";
 import { upcomingService } from "./car";
@@ -38,7 +38,7 @@ export async function getAlerts(userId: string): Promise<Alert[]> {
     db.transaction.findMany({ where: { userId, pending: true, date: { lte: addDays(t, -5) } } }),
     db.transaction.findMany({ where: { userId, type: "EXPENSE", billId: null, pending: false, amountCents: { gte: 50000 }, date: { gte: addDays(t, -7) }, NOT: { category: { name: "Rent & housing" } } } }),
     db.receivable.findMany({ where: { userId, receivedDate: null, expectedDate: { lt: t } } }),
-    db.contentItem.findMany({ where: { userId, status: { not: "POSTED" }, publishDate: { gte: t, lte: addDays(t, 1) } } }),
+    db.contentItem.findMany({ where: { userId, status: { not: "POSTED" }, publishDate: { gte: t, lte: addDays(t, 1) } }, orderBy: { number: "asc" } }),
     db.contact.findMany({ where: { userId, birthday: { not: null } } }),
     upcomingService(userId),
     monthSummary(userId, startOfMonth(t)),
@@ -73,7 +73,7 @@ export async function getAlerts(userId: string): Promise<Alert[]> {
   for (const s of bigSpends) out.push({ id: `big-${s.id}`, kind: "Spending", level: "info", title: `Big purchase: ${s.description}`, detail: `${money(s.amountCents)} on ${shortDate(s.date)}. Just checking it looks right.`, href: "/money", date: s.date });
   for (const p of pending) out.push({ id: `pend-${p.id}`, kind: "Pending", level: "soon", title: `Still pending: ${p.description}`, detail: `${money(p.amountCents)} since ${shortDate(p.date)}. Has it cleared?`, href: "/bills", date: p.date });
   for (const r of receivables) out.push({ id: `ar-${r.id}`, kind: "Money in", level: "soon", title: `Not paid yet: ${r.source}`, detail: `${money(r.amountCents)} was expected ${shortDate(r.expectedDate)}`, href: "/receivables", date: r.expectedDate });
-  for (const c of content) out.push({ id: `content-${c.id}`, kind: "Content", level: "info", title: `${isPenciled(c.status) ? "Penciled in for" : "Posting"} ${shortDate(c.publishDate).toLowerCase()}: ${c.title}`, detail: c.platform ?? "Consumer Core", href: "/content", date: c.publishDate });
+  for (const c of content) out.push({ id: `content-${c.id}`, kind: "Content", level: "info", title: `${isPenciled(c.status) ? "Penciled in for" : "Posting"} ${shortDate(c.publishDate).toLowerCase()}: ${numberedTitle(c)}`, detail: c.platform ?? "Consumer Core", href: "/content", date: c.publishDate });
   for (const d of car.filter((x) => x.status !== "later")) out.push({ id: `car-${d.vehicleId}-${d.service}`, kind: "Car", level: d.status === "overdue" ? "urgent" : "soon", title: `${d.status === "overdue" ? "Overdue" : "Coming up"}: ${d.service}`, detail: d.vehicleName, href: "/car", date: d.nextDueDate });
   for (const c of contacts) {
     const next = nextBirthday(c.birthday!);

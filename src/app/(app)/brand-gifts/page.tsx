@@ -1,7 +1,8 @@
 import Link from "next/link";
-import type { BrandGift, VideoStage } from "@prisma/client";
+import type { BrandGift, GiftVideo, Prisma, VideoStage } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { contentNumber } from "@/lib/content";
 import { centsToInput, dateInput, money, shortDate, today } from "@/lib/format";
 import { CARRIERS, OFFER_STAGES, SHIP_STAGES, VIDEO_STAGES, isDone, offerOf, phaseOf, shipOf, trackingUrl } from "@/lib/brandgifts";
 import { AddPanel, Empty, Field, Kpi, PageHeader } from "@/components/ui";
@@ -96,8 +97,11 @@ function StepButton({ id, what, label }: { id: string; what: string; label: stri
   );
 }
 
-function GiftCard({ g, clients, t }: { g: BrandGift; clients: ClientOpt[]; t: Date }) {
+type GiftWithNumbers = Prisma.BrandGiftGetPayload<{ include: { content: { select: { giftVideo: true; number: true } }; bundle: { select: { number: true } } } }>;
+
+function GiftCard({ g, clients, t }: { g: GiftWithNumbers; clients: ClientOpt[]; t: Date }) {
   const ship = shipOf(g);
+  const number = (v: GiftVideo) => contentNumber((v === "UNBOXING" ? g.bundle?.number : null) ?? g.content.find((c) => c.giftVideo === v)?.number);
   const url = trackingUrl(g.carrier, g.tracking);
   const vi = (v: VideoStage) => VIDEO_STAGES.findIndex((s) => s.value === v);
   const nextVideo = (v: VideoStage) => VIDEO_STAGES[Math.min(vi(v) + 1, 3)].label;
@@ -124,10 +128,10 @@ function GiftCard({ g, clients, t }: { g: BrandGift; clients: ClientOpt[]; t: Da
           {ship === "NONE" ? "Not shipped yet" : ship === "SHIPPED" ? `Shipped${g.shippedDate ? ` ${shortDate(g.shippedDate)}` : ""}` : `Delivered${g.deliveredDate ? ` ${shortDate(g.deliveredDate)}` : ""}`}
           {g.tracking && url && <div className="truncate text-xs"><a className="link" href={url} target="_blank" rel="noreferrer">{g.carrier ? `${g.carrier} ` : ""}{g.tracking}</a></div>}
         </Step>
-        <Step label="Unboxing video" state={g.unboxing === "POSTED" ? "done" : g.unboxing === "NOT_STARTED" ? "todo" : "now"}>
+        <Step label={`Unboxing video ${number("UNBOXING")}`} state={g.unboxing === "POSTED" ? "done" : g.unboxing === "NOT_STARTED" ? "todo" : "now"}>
           <VideoDots v={g.unboxing} />{g.unboxingLink && <a className="link text-xs" href={g.unboxingLink} target="_blank" rel="noreferrer">View post</a>}
         </Step>
-        <Step label="Using / wearing video" state={g.usingVideo === "POSTED" ? "done" : g.usingVideo === "NOT_STARTED" ? "todo" : "now"}>
+        <Step label={`Using / wearing video ${number("USING")}`} state={g.usingVideo === "POSTED" ? "done" : g.usingVideo === "NOT_STARTED" ? "todo" : "now"}>
           <VideoDots v={g.usingVideo} />{g.usingLink && <a className="link text-xs" href={g.usingLink} target="_blank" rel="noreferrer">View post</a>}
         </Step>
       </div>
@@ -156,7 +160,7 @@ export default async function BrandGiftsPage({ searchParams }: { searchParams: P
   const user = await requireUser();
   const { v = "", q } = await searchParams;
   const [all, clients] = await Promise.all([
-    db.brandGift.findMany({ where: { userId: user.id }, orderBy: [{ postBy: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }] }),
+    db.brandGift.findMany({ where: { userId: user.id }, include: { content: { select: { giftVideo: true, number: true } }, bundle: { select: { number: true } } }, orderBy: [{ postBy: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }] }),
     db.client.findMany({ where: { userId: user.id }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
   const t = today();

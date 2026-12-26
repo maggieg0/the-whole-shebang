@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { inArchive } from "@/lib/content";
 import { dateInput, longDate, monthLabel } from "@/lib/format";
 import { ContentFields, PlatformOptions } from "@/components/ContentFields";
+import { ContentNumber } from "@/components/ContentNumber";
 import { PostedChecklist } from "@/components/PostedChecklist";
 import { Empty, PageHeader } from "@/components/ui";
 import { deleteContent, updateContent } from "../actions";
@@ -22,7 +23,7 @@ export default async function ArchivePage() {
   const user = await requireUser();
   const posted = await db.contentItem.findMany({
     where: { userId: user.id, status: "POSTED" },
-    orderBy: [{ publishDate: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+    orderBy: [{ publishDate: { sort: "asc", nulls: "last" } }, { number: "asc" }],
   });
   const items = posted.filter(inArchive);
   const seriesNames = await db.series.findMany({ where: { userId: user.id }, select: { id: true, title: true }, orderBy: { title: "asc" } });
@@ -50,7 +51,7 @@ export default async function ArchivePage() {
                       {list.map((item) => (
                         <li key={item.id} className="py-2">
                           <details>
-                            <summary className="cursor-pointer list-none text-sm font-medium">{item.title}</summary>
+                            <summary className="cursor-pointer list-none text-sm font-medium"><ContentNumber n={item.number} />{item.title}</summary>
                             <div className="mt-3 space-y-3 rounded-xl bg-linen p-3">
                               <p className="text-xs text-mocha">Uncheck a platform to send this back to the pipeline.</p>
                               <PostedChecklist item={item} wide />

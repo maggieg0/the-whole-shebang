@@ -59,6 +59,7 @@ model User {
   attachments  Attachment[]
   outfits      Outfit[]
   photos       Photo[]
+  lastContentNumber Int @default(0) // the newest content number given out, so a deleted one is never reused
 }
 
 enum TaskArea {
@@ -147,9 +148,11 @@ model ContentItem {
   giftVideo   GiftVideo? // which of the package's two videos it is
   gift        BrandGift?    @relation("GiftVideos", fields: [giftId], references: [id], onDelete: SetNull)
   bundled     BrandGift[]   @relation("UnboxingBundle") // packages whose unboxings are all in this one video
+  number      Int? // shown as #001; the database fills it in when the item is added (see the content_numbers migration)
   createdAt   DateTime      @default(now())
 
   @@unique([giftId, giftVideo])
+  @@unique([userId, number])
   @@index([userId, status])
   @@index([seriesId])
 }

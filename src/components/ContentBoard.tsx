@@ -165,7 +165,7 @@ export function ContentBoard({ items: saved, today, startMonth }: { items: Board
   }
 
   function chip(item: BoardItem, inTray: boolean) {
-    const text = <><ContentNumber n={item.number} plain={item.status === "POSTED"} />{item.platform && !inTray ? <span className="hidden not-italic opacity-70 sm:inline">{item.platform.slice(0, 2).toUpperCase()} · </span> : null}{item.title}</>;
+    const text = <><ContentNumber n={item.number} plain={item.status === "POSTED"} ownLine={!inTray} />{item.platform && !inTray ? <span className="hidden not-italic opacity-70 sm:inline">{item.platform.slice(0, 2).toUpperCase()} · </span> : null}{item.title}</>;
     const small = `block w-full rounded border px-1 py-0.5 text-left text-[10px] leading-tight sm:px-1.5 sm:text-[11px] ${look(item.status)}`;
     const clamp = "line-clamp-3 break-words sm:line-clamp-2";
     const title = `${numberedTitle(item)}${item.platform ? ` · ${item.platform}` : ""} · ${contentStage(item.status).label}`;
@@ -266,9 +266,9 @@ export function ContentBoard({ items: saved, today, startMonth }: { items: Board
               {pickedItem.postBy && ` Post by ${shortDate(day(pickedItem.postBy))}.`}
             </div>
           </div>
-          {pickedItem.date && <button type="button" className="btn-soft shrink-0 py-1.5 text-xs" onClick={() => place(pickedItem, null)}>Take off calendar</button>}
-          <Link href={pipelineLink(pickedItem)} className="btn-soft shrink-0 py-1.5 text-xs">Open pipeline</Link>
-          <button type="button" className="btn-ghost" aria-label="Cancel" onClick={() => setPicked(null)}><Icon name="close" size={16} /></button>
+          {pickedItem.date && <button type="button" className="btn-soft shrink-0 py-1.5 text-xs max-sm:order-2" onClick={() => place(pickedItem, null)}>Take off calendar</button>}
+          <Link href={pipelineLink(pickedItem)} className="btn-soft shrink-0 py-1.5 text-xs max-sm:order-2">Open pipeline</Link>
+          <button type="button" className="btn-ghost max-sm:order-1 max-sm:self-start" aria-label="Cancel" onClick={() => setPicked(null)}><Icon name="close" size={16} /></button>
         </div>
       )}
 

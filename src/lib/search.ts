@@ -59,7 +59,7 @@ export async function searchAll(userId: string, q: string): Promise<Hit[]> {
     ...items.map((i) => ({ group: listByKey(i.list)?.title ?? "Lists", title: i.title, detail: [i.category, i.extra, i.date && shortDate(i.date), i.done && (listByKey(i.list)?.doneLabel ?? "done")].filter(Boolean).join(" · "), href: `/lists/${i.list}` })),
     ...contacts.map((c) => ({ group: c.group === "Brands" ? "Brand contacts" : "People", title: c.name, detail: [c.company ?? c.relation, c.phone, c.email].filter(Boolean).join(" · "), href: c.group === "Brands" ? `/brand-contacts?q=${encodeURIComponent(c.name)}` : `/people?q=${encodeURIComponent(c.name)}` })),
     ...clients.map((c) => ({ group: "Clients", title: c.name, detail: c.status.toLowerCase(), href: `/clients/${c.id}` })),
-    ...content.map((c) => ({ group: "Content", title: numberedTitle(c), detail: [c.platform, c.status.toLowerCase(), c.publishDate && shortDate(c.publishDate)].filter(Boolean).join(" · "), href: "/content" })),
+    ...content.map((c) => ({ group: "Content", title: numberedTitle(c), detail: [c.platform, c.status.toLowerCase(), c.publishDate && shortDate(c.publishDate)].filter(Boolean).join(" · "), href: `/content?item=${c.id}` })),
     ...series.map((s) => ({ group: "Series & projects", title: s.title, detail: s.outline?.slice(0, 100) ?? undefined, href: `/content/series/${s.id}` })),
     ...bills.map((b) => ({ group: b.subscription ? "Subscriptions" : "Bills", title: b.name, detail: `${money(b.amountCents)} · next ${shortDate(b.dueDate)}${b.active ? "" : " · cancelled"}`, href: b.subscription ? "/subscriptions" : "/bills" })),
     ...txns.map((t) => ({ group: "Spending", title: t.description, detail: `${money(t.amountCents)} · ${shortDate(t.date)}`, href: "/money" })),

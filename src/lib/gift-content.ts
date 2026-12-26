@@ -46,12 +46,12 @@ const giftVideoTitle = (g: Pick<BrandGift, "brand">, video: GiftVideo) => `${g.b
 export async function giftVideosToPlan(userId: string) {
   const gifts = await db.brandGift.findMany({
     where: giftsToFilm(userId),
-    include: { content: { select: { giftVideo: true, publishDate: true, number: true } } },
+    include: { content: { select: { id: true, giftVideo: true, publishDate: true, number: true } } },
     orderBy: [{ deliveredDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
   });
   return gifts.flatMap((gift) => {
     const video = KINDS.find((k) => gift[VIDEOS[k].stage] === "NOT_STARTED" && !gift.content.some((c) => c.giftVideo === k && c.publishDate));
-    return video ? [{ gift, video, title: giftVideoTitle(gift, video), number: gift.content.find((c) => c.giftVideo === video)?.number ?? null }] : [];
+    return video ? [{ gift, video, title: giftVideoTitle(gift, video), item: gift.content.find((c) => c.giftVideo === video) ?? null }] : [];
   });
 }
 

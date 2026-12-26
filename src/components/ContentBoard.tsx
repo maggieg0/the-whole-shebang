@@ -20,6 +20,9 @@ const look = (status: ContentStatus) =>
   : status === "VIDEOED" ? "border-dashed border-gold bg-champagne/50 italic text-mocha"
   : `border-transparent ${contentStage(status).tone}`;
 
+/** The pipeline, opened to this item. */
+const pipelineLink = (item: BoardItem) => (item.contentId ? `/content?item=${item.contentId}` : "/content");
+
 const day = (iso: string) => parseDate(iso)!;
 
 type Drag = { item: BoardItem; startX: number; startY: number; x: number; y: number; active: boolean; hold?: number; flip?: number; flipAt?: string; frame?: number; stop: () => void };
@@ -162,12 +165,12 @@ export function ContentBoard({ items: saved, today, startMonth }: { items: Board
   }
 
   function chip(item: BoardItem, inTray: boolean) {
-    const text = <><ContentNumber n={item.number} plain={item.status === "POSTED"} />{item.platform && !inTray ? <span className="hidden not-italic opacity-70 sm:inline">{item.platform.slice(0, 2).toUpperCase()} · </span> : null}{item.title}</>;
+    const text = <><ContentNumber n={item.number} plain={item.status === "POSTED"} ownLine={!inTray} />{item.platform && !inTray ? <span className="hidden not-italic opacity-70 sm:inline">{item.platform.slice(0, 2).toUpperCase()} · </span> : null}{item.title}</>;
     const small = `block w-full rounded border px-1 py-0.5 text-left text-[10px] leading-tight sm:px-1.5 sm:text-[11px] ${look(item.status)}`;
     const clamp = "line-clamp-3 break-words sm:line-clamp-2";
     const title = `${numberedTitle(item)}${item.platform ? ` · ${item.platform}` : ""} · ${contentStage(item.status).label}`;
     if (item.status === "POSTED") {
-      return <Link key={item.key} href={item.archived ? "/content/archive" : "/content"} title={title} draggable={false} className={small}><span className={clamp}>{text}</span></Link>;
+      return <Link key={item.key} href={item.archived ? "/content/archive" : pipelineLink(item)} title={title} draggable={false} className={small}><span className={clamp}>{text}</span></Link>;
     }
     return (
       <button
@@ -255,17 +258,17 @@ export function ContentBoard({ items: saved, today, startMonth }: { items: Board
       </div>
 
       {pickedItem && (
-        <div className="sticky bottom-3 z-20 mx-auto mt-4 flex max-w-2xl items-center gap-2 rounded-2xl border border-line bg-paper p-3 shadow-lg" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
-          <div className="min-w-0 flex-1">
+        <div className="sticky bottom-3 z-20 mx-auto mt-4 flex max-w-2xl flex-wrap items-center gap-2 rounded-2xl border border-line bg-paper p-3 shadow-lg" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
+          <div className="min-w-0 flex-1 basis-48">
             <div className="text-sm font-medium text-espresso"><ContentNumber n={pickedItem.number} />{pickedItem.title}</div>
             <div className="text-xs text-mocha">
               {pickedItem.date ? `${isPenciled(pickedItem.status) ? "Penciled in for" : `${contentStage(pickedItem.status).label} for`} ${shortDate(day(pickedItem.date))}. Tap another day to move it.` : "Tap a day to pencil it in."}
               {pickedItem.postBy && ` Post by ${shortDate(day(pickedItem.postBy))}.`}
             </div>
           </div>
-          {pickedItem.date && <button type="button" className="btn-soft shrink-0 py-1.5 text-xs" onClick={() => place(pickedItem, null)}>Take off calendar</button>}
-          <Link href="/content" className="btn-soft hidden shrink-0 py-1.5 text-xs sm:inline-flex">Open pipeline</Link>
-          <button type="button" className="btn-ghost" aria-label="Cancel" onClick={() => setPicked(null)}><Icon name="close" size={16} /></button>
+          {pickedItem.date && <button type="button" className="btn-soft shrink-0 py-1.5 text-xs max-sm:order-2" onClick={() => place(pickedItem, null)}>Take off calendar</button>}
+          <Link href={pipelineLink(pickedItem)} className="btn-soft shrink-0 py-1.5 text-xs max-sm:order-2">Open pipeline</Link>
+          <button type="button" className="btn-ghost max-sm:order-1 max-sm:self-start" aria-label="Cancel" onClick={() => setPicked(null)}><Icon name="close" size={16} /></button>
         </div>
       )}
 

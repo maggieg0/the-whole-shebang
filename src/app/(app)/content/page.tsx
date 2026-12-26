@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ContentItem, Prisma } from "@prisma/client";
+import type { ContentItem } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { CONTENT_STAGES, GIFTED_LABEL, inArchive, isIdea, numberedTitle, POST_TO } from "@/lib/content";
@@ -8,7 +8,7 @@ import { giftsToFilm, nextToFilm } from "@/lib/gift-content";
 import { loadSeries } from "@/lib/series";
 import { PostedChecklist } from "@/components/PostedChecklist";
 import { ContentNumber } from "@/components/ContentNumber";
-import { ContentEditor } from "@/components/ContentEditor";
+import { ContentPopups, OpenItem, type PopupItem } from "@/components/ContentPopup";
 import { GiftToFilm } from "@/components/GiftToFilm";
 import { ContentFields, PlatformOptions } from "@/components/ContentFields";
 import { SeriesOutline } from "@/components/SeriesOutline";
@@ -16,8 +16,6 @@ import { AddPanel, PageHeader } from "@/components/ui";
 import { addContent } from "./actions";
 
 export const metadata = { title: "Content" };
-
-type PipelineItem = Prisma.ContentItemGetPayload<{ include: { gift: { select: { postBy: true } } } }>;
 
 /** One stage of the pipeline. Every stage stops at the same height and scrolls inside. The roomy ones on top lay cards two across. */
 function Column({ label, count, className = "", roomy, empty, children }: { label: string; count: number; className?: string; roomy?: boolean; empty?: string; children: React.ReactNode }) {
@@ -38,16 +36,16 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
   const [items, gifts, series] = await Promise.all([
     db.contentItem.findMany({
       where: { userId: user.id },
-      include: { gift: { select: { postBy: true } } },
+      include: { gift: { select: { brand: true, items: true, deliveredDate: true, postBy: true } } },
       orderBy: { number: "asc" },
     }),
     db.brandGift.findMany({
       where: giftsToFilm(user.id),
-      include: { content: { select: { giftVideo: true, publishDate: true, number: true } } },
+      include: { content: { select: { id: true, giftVideo: true, publishDate: true, number: true } } },
     }),
     loadSeries(user.id),
   ]);
-  const toFilm = gifts.map((g) => ({ ...g, number: g.content.find((c) => c.giftVideo === nextToFilm(g))?.number ?? null })).sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity));
+  const toFilm = gifts.map((g) => ({ ...g, item: g.content.find((c) => c.giftVideo === nextToFilm(g)) })).sort((a, b) => (a.item?.number ?? Infinity) - (b.item?.number ?? Infinity));
   const seriesNames = series.map((s) => ({ id: s.id, title: s.title }));
 
   const bundles = items.filter((i) => !i.giftId && i.status !== "POSTED" && /bundle/i.test(i.title)).map((i) => ({ id: i.id, title: numberedTitle(i) }));
@@ -57,21 +55,18 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
   const justPosted = items.find((i) => i.id === posted && i.status === "POSTED");
   const checked = (i: ContentItem) => POST_TO.filter((p) => i.postedTo.includes(p)).length;
 
-  const card = (item: PipelineItem) => (
+  const card = (item: PopupItem) => (
     <div key={item.id} className="card p-3">
-      <details>
-        <summary className="cursor-pointer list-none">
-          <div className="text-sm font-medium"><ContentNumber n={item.number} />{item.title}</div>
-          <div className="mt-1 flex flex-wrap gap-1 text-xs text-mocha">
-            {item.giftId && <span className="pill bg-champagne text-mocha">Gifted</span>}
-            {item.platform && <span className="pill bg-blush text-burgundy">{item.platform}</span>}
-            {item.seriesId && <span className="pill bg-mist text-olive">{seriesNames.find((s) => s.id === item.seriesId)?.title}</span>}
-            {item.publishDate && <span>{shortDate(item.publishDate)}</span>}
-            {item.gift?.postBy && item.status !== "POSTED" && <span>Post by {shortDate(item.gift.postBy)}</span>}
-          </div>
-        </summary>
-        <ContentEditor item={item} series={seriesNames} bundles={bundles} compact />
-      </details>
+      <OpenItem id={item.id}>
+        <span className="block text-sm font-medium"><ContentNumber n={item.number} />{item.title}</span>
+        <span className="mt-1 flex flex-wrap gap-1 text-xs text-mocha">
+          {item.giftId && <span className="pill bg-champagne text-mocha">Gifted</span>}
+          {item.platform && <span className="pill bg-blush text-burgundy">{item.platform}</span>}
+          {item.seriesId && <span className="pill bg-mist text-olive">{seriesNames.find((s) => s.id === item.seriesId)?.title}</span>}
+          {item.publishDate && <span>{shortDate(item.publishDate)}</span>}
+          {item.gift?.postBy && item.status !== "POSTED" && <span>Post by {shortDate(item.gift.postBy)}</span>}
+        </span>
+      </OpenItem>
       {item.status === "POSTED" && (
         <div className="mt-2 border-t border-line pt-2">
           <div className="mb-1 text-xs text-mocha">Posted to {checked(item)} of {POST_TO.length}</div>
@@ -82,7 +77,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
   );
 
   return (
-    <>
+    <ContentPopups items={items} series={seriesNames} bundles={bundles}>
       <PageHeader eyebrow="Consumer Core" title="Content Ideas & Pipeline" subtitle="Move ideas along until they're posted everywhere">
         <div className="flex gap-2">
           <Link href="/content/calendar" className="btn-soft">Plan on the calendar</Link>
@@ -124,6 +119,6 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
       </div>
 
       <SeriesOutline series={series} />
-    </>
+    </ContentPopups>
   );
 }

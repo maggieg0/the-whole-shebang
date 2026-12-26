@@ -20,8 +20,9 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
     }),
     giftVideosToPlan(user.id),
   ]);
-  const toPlan: BoardItem[] = giftVideos.map(({ gift, video, title, number }) => ({
-    key: giftKey(gift.id, video), ref: { giftId: gift.id, video }, title, number, platform: null, status: "IDEA",
+  // A using / wearing video that hasn't joined the pipeline yet opens its package's unboxing there.
+  const toPlan: BoardItem[] = giftVideos.map(({ gift, video, title, item }) => ({
+    key: giftKey(gift.id, video), ref: { giftId: gift.id, video }, title, number: item?.number ?? null, contentId: (item ?? gift.content[0])?.id ?? null, platform: null, status: "IDEA",
     gifted: true, date: null, postBy: dateInput(gift.postBy) || null, archived: false,
   }));
 

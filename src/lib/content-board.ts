@@ -8,6 +8,7 @@ export type BoardRef = { id: string } | { giftId: string; video: GiftVideo };
 /** One thing on the content calendar, or waiting beside it. */
 export type BoardItem = {
   key: string;
+  contentId: string | null; // opens its popup on the pipeline
   ref: BoardRef;
   title: string;
   number: number | null; // a gifted video gets its number once it joins the pipeline
@@ -26,6 +27,7 @@ export function toBoardItem(item: ContentItem & { gift: { postBy: Date | null } 
   const gift = item.giftId && item.giftVideo ? { giftId: item.giftId, video: item.giftVideo } : null;
   return {
     key: gift ? giftKey(gift.giftId, gift.video) : item.id,
+    contentId: item.id,
     ref: gift ?? { id: item.id },
     title: item.title,
     number: item.number,

@@ -5,10 +5,10 @@ import { Field } from "./ui";
 
 const PLATFORMS = ["Instagram", "TikTok", "YouTube", "Pinterest", "Facebook", "LTK", "ShopMy", "Amazon Storefront", "Blog", "Newsletter", "All platforms"];
 
-export function ContentFields({ item, compact, series }: { item?: ContentItem; compact?: boolean; series?: { id: string; title: string }[] }) {
-  const span = (n: 2 | 6) => (compact ? "" : n === 2 ? "sm:col-span-2" : "sm:col-span-6");
+export function ContentFields({ item, series }: { item?: ContentItem; series?: { id: string; title: string }[] }) {
+  const span = (n: 2 | 6) => (n === 2 ? "sm:col-span-2" : "sm:col-span-6");
   return (
-    <div className={compact ? "grid gap-3" : "grid gap-3 sm:grid-cols-6"}>
+    <div className="grid gap-3 sm:grid-cols-6">
       <Field label="Title / idea" className={span(6)}>
         <input className="input" name="title" required defaultValue={item?.title} placeholder="e.g. Day-in-my-life reel" />
       </Field>

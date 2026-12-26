@@ -3,9 +3,10 @@ import Link from "next/link";
 import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
 import type { ContentStatus } from "@prisma/client";
 import { placeContent } from "@/app/(app)/content/actions";
-import { CONTENT_STAGES, contentStage, GIFTED_LABEL, isPenciled } from "@/lib/content";
+import { CONTENT_STAGES, contentStage, GIFTED_LABEL, isPenciled, numberedTitle } from "@/lib/content";
 import type { BoardItem } from "@/lib/content-board";
 import { addDays, addMonths, dateInput, longDate, monthLabel, parseDate, shortDate, startOfMonth } from "@/lib/format";
+import { ContentNumber } from "./ContentNumber";
 import { Icon } from "./Icon";
 import { PageHeader } from "./ui";
 
@@ -161,10 +162,10 @@ export function ContentBoard({ items: saved, today, startMonth }: { items: Board
   }
 
   function chip(item: BoardItem, inTray: boolean) {
-    const text = <>{item.platform && !inTray ? <span className="hidden not-italic opacity-70 sm:inline">{item.platform.slice(0, 2).toUpperCase()} · </span> : null}{item.title}</>;
+    const text = <><ContentNumber n={item.number} plain={item.status === "POSTED"} />{item.platform && !inTray ? <span className="hidden not-italic opacity-70 sm:inline">{item.platform.slice(0, 2).toUpperCase()} · </span> : null}{item.title}</>;
     const small = `block w-full rounded border px-1 py-0.5 text-left text-[10px] leading-tight sm:px-1.5 sm:text-[11px] ${look(item.status)}`;
     const clamp = "line-clamp-3 break-words sm:line-clamp-2";
-    const title = `${item.title}${item.platform ? ` · ${item.platform}` : ""} · ${contentStage(item.status).label}`;
+    const title = `${numberedTitle(item)}${item.platform ? ` · ${item.platform}` : ""} · ${contentStage(item.status).label}`;
     if (item.status === "POSTED") {
       return <Link key={item.key} href={item.archived ? "/content/archive" : "/content"} title={title} draggable={false} className={small}><span className={clamp}>{text}</span></Link>;
     }
@@ -256,7 +257,7 @@ export function ContentBoard({ items: saved, today, startMonth }: { items: Board
       {pickedItem && (
         <div className="sticky bottom-3 z-20 mx-auto mt-4 flex max-w-2xl items-center gap-2 rounded-2xl border border-line bg-paper p-3 shadow-lg" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-medium text-espresso">{pickedItem.title}</div>
+            <div className="text-sm font-medium text-espresso"><ContentNumber n={pickedItem.number} />{pickedItem.title}</div>
             <div className="text-xs text-mocha">
               {pickedItem.date ? `${isPenciled(pickedItem.status) ? "Penciled in for" : `${contentStage(pickedItem.status).label} for`} ${shortDate(day(pickedItem.date))}. Tap another day to move it.` : "Tap a day to pencil it in."}
               {pickedItem.postBy && ` Post by ${shortDate(day(pickedItem.postBy))}.`}
@@ -270,7 +271,7 @@ export function ContentBoard({ items: saved, today, startMonth }: { items: Board
 
       {dragging && (
         <div ref={(el) => { ghost.current = el; if (el && drag.current) el.style.transform = `translate(${drag.current.x + 10}px, ${drag.current.y - 12}px)`; }} className={`pointer-events-none fixed left-0 top-0 z-50 max-w-44 rounded-lg border px-2 py-1 text-xs shadow-lg ${look(dragging.status)}`}>
-          <span className="line-clamp-2">{dragging.title}</span>
+          <span className="line-clamp-2"><ContentNumber n={dragging.number} />{dragging.title}</span>
         </div>
       )}
     </div>

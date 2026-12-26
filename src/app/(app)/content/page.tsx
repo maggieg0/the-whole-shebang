@@ -2,11 +2,12 @@ import Link from "next/link";
 import type { ContentItem, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { CONTENT_STAGES, GIFTED_LABEL, inArchive, isIdea, POST_TO } from "@/lib/content";
+import { CONTENT_STAGES, GIFTED_LABEL, inArchive, isIdea, numberedTitle, POST_TO } from "@/lib/content";
 import { shortDate } from "@/lib/format";
-import { giftsToFilm } from "@/lib/gift-content";
+import { giftsToFilm, nextToFilm } from "@/lib/gift-content";
 import { loadSeries } from "@/lib/series";
 import { PostedChecklist } from "@/components/PostedChecklist";
+import { ContentNumber } from "@/components/ContentNumber";
 import { ContentEditor } from "@/components/ContentEditor";
 import { GiftToFilm } from "@/components/GiftToFilm";
 import { ContentFields, PlatformOptions } from "@/components/ContentFields";
@@ -38,18 +39,18 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
     db.contentItem.findMany({
       where: { userId: user.id },
       include: { gift: { select: { postBy: true } } },
-      orderBy: [{ publishDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }],
+      orderBy: { number: "asc" },
     }),
     db.brandGift.findMany({
       where: giftsToFilm(user.id),
-      include: { content: { select: { giftVideo: true, publishDate: true } } },
-      orderBy: [{ postBy: { sort: "asc", nulls: "last" } }, { deliveredDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+      include: { content: { select: { giftVideo: true, publishDate: true, number: true } } },
     }),
     loadSeries(user.id),
   ]);
+  const toFilm = gifts.map((g) => ({ ...g, number: g.content.find((c) => c.giftVideo === nextToFilm(g))?.number ?? null })).sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity));
   const seriesNames = series.map((s) => ({ id: s.id, title: s.title }));
 
-  const bundles = items.filter((i) => !i.giftId && i.status !== "POSTED" && /bundle/i.test(i.title)).map((i) => ({ id: i.id, title: i.title }));
+  const bundles = items.filter((i) => !i.giftId && i.status !== "POSTED" && /bundle/i.test(i.title)).map((i) => ({ id: i.id, title: numberedTitle(i) }));
   const ideas = items.filter(isIdea);
   const archived = items.filter(inArchive).length;
   const { posted } = await searchParams;
@@ -60,7 +61,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
     <div key={item.id} className="card p-3">
       <details>
         <summary className="cursor-pointer list-none">
-          <div className="text-sm font-medium">{item.title}</div>
+          <div className="text-sm font-medium"><ContentNumber n={item.number} />{item.title}</div>
           <div className="mt-1 flex flex-wrap gap-1 text-xs text-mocha">
             {item.giftId && <span className="pill bg-champagne text-mocha">Gifted</span>}
             {item.platform && <span className="pill bg-blush text-burgundy">{item.platform}</span>}
@@ -94,7 +95,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
               <h2 className="serif text-xl font-medium text-espresso">{inArchive(justPosted) ? "Posted everywhere" : "Where is it posted?"}</h2>
-              <p className="text-sm text-mocha">{justPosted.title} · {checked(justPosted)} of {POST_TO.length} checked off{inArchive(justPosted) && <> · <Link href="/content/archive" className="link">now in The Archive</Link></>}</p>
+              <p className="text-sm text-mocha"><ContentNumber n={justPosted.number} />{justPosted.title} · {checked(justPosted)} of {POST_TO.length} checked off{inArchive(justPosted) && <> · <Link href="/content/archive" className="link">now in The Archive</Link></>}</p>
             </div>
             <Link href="/content" className="btn-soft shrink-0">Close</Link>
           </div>
@@ -111,7 +112,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
       <div className="mb-3 grid gap-3 lg:grid-cols-2">
         <Column label="Ideas" count={ideas.length} roomy empty="No ideas waiting. Add one above.">{ideas.map(card)}</Column>
         <Column label={GIFTED_LABEL} count={gifts.length} roomy empty="Nothing to film. A package shows up here once it's marked delivered in Brand Gifting.">
-          {gifts.map((g) => <GiftToFilm key={g.id} gift={g} />)}
+          {toFilm.map((g) => <GiftToFilm key={g.id} gift={g} />)}
         </Column>
       </div>
 

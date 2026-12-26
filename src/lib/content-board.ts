@@ -10,6 +10,7 @@ export type BoardItem = {
   key: string;
   ref: BoardRef;
   title: string;
+  number: number | null; // a gifted video gets its number once it joins the pipeline
   platform: string | null;
   status: ContentStatus;
   gifted: boolean;
@@ -27,6 +28,7 @@ export function toBoardItem(item: ContentItem & { gift: { postBy: Date | null } 
     key: gift ? giftKey(gift.giftId, gift.video) : item.id,
     ref: gift ?? { id: item.id },
     title: item.title,
+    number: item.number,
     platform: item.platform,
     status: item.status,
     gifted: !!gift,

@@ -4,7 +4,7 @@ import type { GiftStage, Prisma, VideoStage } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { optStr, parseDate, parseMoney, str, today } from "@/lib/format";
-import { contentFromGift } from "@/lib/gift-content";
+import { addVideosToFilm, contentFromGift } from "@/lib/gift-content";
 import { guessCarrier, looseDate, parsePasted } from "@/lib/brandgifts";
 
 const VIDEO = ["NOT_STARTED", "RECORDED", "EDITED", "POSTED"];
@@ -136,6 +136,7 @@ export async function importBrandGifts(form: FormData) {
       existing.push(await db.brandGift.create({ data: { ...data, userId: user.id } }));
     }
   }
+  await addVideosToFilm(user.id);
   revalidatePath("/", "layout");
 }
 

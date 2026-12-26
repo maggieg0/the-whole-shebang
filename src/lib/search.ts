@@ -3,6 +3,7 @@
 import { db } from "./db";
 import { AREAS, HUBS, ADMIN, areaByTask } from "./registry";
 import { listByKey } from "./lists";
+import { numberedTitle } from "./content";
 import { money, shortDate } from "./format";
 
 export type Hit = { group: string; title: string; detail?: string; href: string };
@@ -16,7 +17,11 @@ export function keywords(q: string) {
 
 export async function searchAll(userId: string, q: string): Promise<Hit[]> {
   const words = keywords(q);
-  if (!words.length) return [];
+  // "#12" or "012" is a content number.
+  const no = /^(?:#\s*|0+)(\d{1,6})$|^(\d{3,6})$/.exec(q.trim());
+  const number = no ? Number(no[1] ?? no[2]) : null;
+  if (!words.length && !number) return [];
+  if (!words.length) words.push(String(number).padStart(3, "0"));
   const like = (fields: string[]) => ({ AND: words.map((w) => ({ OR: fields.map((f) => ({ [f]: { contains: w, mode: "insensitive" as const } })) })) });
   const take = 12;
   const [tasks, notes, items, inventory, contacts, clients, content, bills, txns, journal, symptoms, gifts, policies, inbox, outfits, accounts, brandGifts, errands, sales, series, codes] = await Promise.all([
@@ -26,7 +31,7 @@ export async function searchAll(userId: string, q: string): Promise<Hit[]> {
     db.inventoryItem.findMany({ where: { userId, ...like(["name", "location", "category", "notes"]) }, take }),
     db.contact.findMany({ where: { userId, ...like(["name", "relation", "company", "email", "phone", "notes", "giftIdeas"]) }, take }),
     db.client.findMany({ where: { userId, ...like(["name", "contactName", "email", "notes"]) }, take }),
-    db.contentItem.findMany({ where: { userId, ...like(["title", "platform", "notes"]) }, take }),
+    db.contentItem.findMany({ where: { userId, OR: [like(["title", "platform", "notes"]), ...(number ? [{ number }] : [])] }, take, orderBy: { number: "asc" } }),
     db.bill.findMany({ where: { userId, ...like(["name", "purpose", "notes"]) }, take }),
     db.transaction.findMany({ where: { userId, ...like(["description"]) }, take, orderBy: { date: "desc" } }),
     db.journalEntry.findMany({ where: { userId, ...like(["high", "low", "note", "answer", "prompt"]) }, take, orderBy: { date: "desc" } }),
@@ -54,7 +59,7 @@ export async function searchAll(userId: string, q: string): Promise<Hit[]> {
     ...items.map((i) => ({ group: listByKey(i.list)?.title ?? "Lists", title: i.title, detail: [i.category, i.extra, i.date && shortDate(i.date), i.done && (listByKey(i.list)?.doneLabel ?? "done")].filter(Boolean).join(" · "), href: `/lists/${i.list}` })),
     ...contacts.map((c) => ({ group: c.group === "Brands" ? "Brand contacts" : "People", title: c.name, detail: [c.company ?? c.relation, c.phone, c.email].filter(Boolean).join(" · "), href: c.group === "Brands" ? `/brand-contacts?q=${encodeURIComponent(c.name)}` : `/people?q=${encodeURIComponent(c.name)}` })),
     ...clients.map((c) => ({ group: "Clients", title: c.name, detail: c.status.toLowerCase(), href: `/clients/${c.id}` })),
-    ...content.map((c) => ({ group: "Content", title: c.title, detail: [c.platform, c.status.toLowerCase(), c.publishDate && shortDate(c.publishDate)].filter(Boolean).join(" · "), href: "/content" })),
+    ...content.map((c) => ({ group: "Content", title: numberedTitle(c), detail: [c.platform, c.status.toLowerCase(), c.publishDate && shortDate(c.publishDate)].filter(Boolean).join(" · "), href: "/content" })),
     ...series.map((s) => ({ group: "Series & projects", title: s.title, detail: s.outline?.slice(0, 100) ?? undefined, href: `/content/series/${s.id}` })),
     ...bills.map((b) => ({ group: b.subscription ? "Subscriptions" : "Bills", title: b.name, detail: `${money(b.amountCents)} · next ${shortDate(b.dueDate)}${b.active ? "" : " · cancelled"}`, href: b.subscription ? "/subscriptions" : "/bills" })),
     ...txns.map((t) => ({ group: "Spending", title: t.description, detail: `${money(t.amountCents)} · ${shortDate(t.date)}`, href: "/money" })),

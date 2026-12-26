@@ -1,6 +1,11 @@
 import type { ContentItem, ContentStatus } from "@prisma/client";
 import { today } from "./format";
 
+/** How a content number looks: #001. */
+export const contentNumber = (n: number | null | undefined) => (n ? `#${String(n).padStart(3, "0")}` : "");
+/** Its number and title, for places that only take plain text. */
+export const numberedTitle = (i: Pick<ContentItem, "number" | "title">) => [contentNumber(i.number), i.title].filter(Boolean).join(" ");
+
 /** The content pipeline, in order. Every page that shows a stage reads its name from here. */
 export const CONTENT_STAGES: { status: ContentStatus; label: string; tone: string }[] = [
   { status: "IDEA", label: "Ideas", tone: "bg-linen text-mocha" },

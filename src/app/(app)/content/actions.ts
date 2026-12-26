@@ -5,7 +5,7 @@ import type { ContentStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { CONTENT_STAGES, POST_TO, postDate } from "@/lib/content";
-import { bundleUnboxing, giftFromContent, planGiftVideo, recordVideo, unfilm } from "@/lib/gift-content";
+import { bundleUnboxing, giftFromContent, planGiftVideo, recordVideo, removeContent } from "@/lib/gift-content";
 import type { BoardRef } from "@/lib/content-board";
 import { ownSeriesId } from "@/lib/series";
 import { optStr, parseDate, str } from "@/lib/format";
@@ -114,7 +114,6 @@ export async function deleteContent(form: FormData) {
   const user = await requireUser();
   const item = await db.contentItem.findFirst({ where: { id: str(form.get("id")), userId: user.id } });
   if (!item) return;
-  await unfilm(item);
-  await db.contentItem.delete({ where: { id: item.id } });
+  await removeContent(item);
   revalidatePath("/", "layout");
 }

@@ -64,12 +64,14 @@ export const AREAS: Area[] = [
     taskArea: "CONSUMER",
     groups: [
       { title: "Content", modules: [
-        { title: "Content Ideas & Pipeline", blurb: "Ideas, gifted packages to film, videoed, edited & ready, scheduled, posted", href: "/content" },
-        { title: "The Archive", blurb: "Everything posted everywhere, by the date it went up", href: "/content/archive" },
-        { title: "Series & Long-term Projects", blurb: "The full plan for each one: ideas, what's done and what's left to prepare", href: "/content/series" },
-        { title: "Creator To-dos", blurb: "Tasks for the content business", href: "/tasks/consumer" },
+        // Maggie's own order, used by the menu and the Consumer Core page.
         { title: "Content Calendar", blurb: "Drag ideas and gifted videos onto a day, and see what's scheduled and posted", href: "/content/calendar" },
+        { title: "Content Ideas & Pipeline", blurb: "Ideas, gifted packages to film, videoed, edited & ready, scheduled, posted", href: "/content" },
+        { title: "Series & Long-term Projects", blurb: "The full plan for each one: ideas, what's done and what's left to prepare", href: "/content/series" },
+        { title: "Brand Gifting", blurb: "Every PR package from offer to delivery to the unboxing and wear videos", href: "/brand-gifts" },
+        { title: "The Archive", blurb: "Everything posted everywhere, by the date it went up", href: "/content/archive" },
         { title: "Growth & Streaks", blurb: "Followers, engagement, link clicks and money made on every platform, plus your posting streaks", href: "/growth" },
+        { title: "Creator To-dos", blurb: "Tasks for the content business", href: "/tasks/consumer" },
       ] },
       { title: "Platforms", modules: [
         { title: "ShopMy", blurb: "Your Spotlights and discount codes, kept current from ShopMy's emails", href: "/shopmy" },
@@ -84,7 +86,6 @@ export const AREAS: Area[] = [
       { title: "Clients & Growth", modules: [
         { title: "Clients & Prospects", blurb: "Every brand, its socials and website, with its own dashboard", href: "/clients" },
         { title: "Brand Contacts", blurb: "PR and partnership people at every brand", href: "/brand-contacts" },
-        { title: "Brand Gifting", blurb: "Every PR package from offer to delivery to the unboxing and wear videos", href: "/brand-gifts" },
         list("brand-wishlist"),
         { title: "Rate Card", blurb: "What you charge for each deliverable, plus add-ons", href: "/rate-card" },
         { title: "Media Kit", blurb: "Your stats, rates and partners in one page to send brands", href: "/media-kit" },

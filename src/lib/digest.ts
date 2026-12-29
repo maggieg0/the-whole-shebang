@@ -1,5 +1,6 @@
 // The words in the morning text and the Sunday digest.
 import { db } from "./db";
+import { videosLeft } from "./brandgifts";
 import { addDays, money, shortDate, today, TZ } from "./format";
 import { eventsBetween, dayKey } from "./calendar";
 import { getWeather, PLACE_SELECT, weatherPlace } from "./weather";
@@ -45,7 +46,7 @@ export async function sundayDigestText(userId: string) {
     db.task.count({ where: { userId, done: false, repeat: "NONE", dueDate: { gte: t, lt: end } } }),
     db.contact.findMany({ where: { userId, birthday: { not: null } }, select: { name: true, birthday: true } }),
     db.listItem.findMany({ where: { userId, done: false, list: { in: ["returns", "renewals", "packages"] }, date: { gte: t, lt: end } }, orderBy: { date: "asc" } }),
-    db.brandGift.findMany({ where: { userId, postBy: { gte: t, lt: end }, OR: [{ unboxing: { not: "POSTED" } }, { usingVideo: { not: "POSTED" } }] }, orderBy: { postBy: "asc" } }),
+    db.brandGift.findMany({ where: { userId, postBy: { gte: t, lt: end }, ...videosLeft }, orderBy: { postBy: "asc" } }),
     db.errand.findMany({ where: { userId, done: false, OR: [{ dueDate: null }, { dueDate: { lt: end } }] }, select: { place: true } }),
   ]);
   const lines = ["Your week ahead"];

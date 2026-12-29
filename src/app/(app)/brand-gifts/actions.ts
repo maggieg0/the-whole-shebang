@@ -5,9 +5,9 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { optStr, parseDate, parseMoney, str, today } from "@/lib/format";
 import { addVideosToFilm, contentFromGift } from "@/lib/gift-content";
-import { guessCarrier, looseDate, parsePasted } from "@/lib/brandgifts";
+import { VIDEO_STAGES, guessCarrier, looseDate, parsePasted } from "@/lib/brandgifts";
 
-const VIDEO = ["NOT_STARTED", "RECORDED", "EDITED", "POSTED"];
+const VIDEO: string[] = VIDEO_STAGES.map((s) => s.value);
 const video = (v: FormDataEntryValue | null): VideoStage => (VIDEO.includes(str(v)) ? (str(v) as VideoStage) : "NOT_STARTED");
 
 function fields(form: FormData, userId: string) {
@@ -87,7 +87,7 @@ export async function stepBrandGift(form: FormData) {
     if (data.stage === "DELIVERED") data.deliveredDate = t;
   } else if (what === "unboxing" || what === "usingVideo") {
     const order: VideoStage[] = ["NOT_STARTED", "RECORDED", "EDITED", "POSTED"];
-    data[what] = order[Math.min(order.indexOf(g[what]) + 1, 3)];
+    data[what] = g[what] === "SKIPPED" ? "NOT_STARTED" : order[Math.min(order.indexOf(g[what]) + 1, 3)]; // a deleted one comes back unfilmed
   }
   const gift = await db.brandGift.update({ where: { id: g.id }, data });
   await contentFromGift(gift, g);

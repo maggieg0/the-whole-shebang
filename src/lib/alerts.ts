@@ -1,5 +1,6 @@
 // Notifications are worked out live from your data, so they're never stale.
 import { db } from "./db";
+import { isOver, videosLeft } from "./brandgifts";
 import { addDays, money, parseDate, shortDate, startOfMonth, today } from "./format";
 import { isPenciled, numberedTitle } from "./content";
 import { getCard } from "./infocard";
@@ -102,7 +103,7 @@ export async function getAlerts(userId: string): Promise<Alert[]> {
     db.listItem.findMany({ where: { userId, list: "wishlist", done: false, priceCents: { not: null }, targetCents: { not: null } } }),
     getCard(userId, "lease"),
     db.insurancePolicy.findMany({ where: { userId, active: true, endDate: { gte: t, lte: addDays(t, 30) } } }),
-    db.brandGift.findMany({ where: { userId, OR: [{ unboxing: { not: "POSTED" } }, { usingVideo: { not: "POSTED" } }], AND: [{ OR: [{ postBy: { lte: addDays(t, 3) } }, { stage: "SHIPPED", shippedDate: { lte: addDays(t, -10) } }] }] } }),
+    db.brandGift.findMany({ where: { userId, ...videosLeft, AND: [{ OR: [{ postBy: { lte: addDays(t, 3) } }, { stage: "SHIPPED", shippedDate: { lte: addDays(t, -10) } }] }] } }),
     db.errand.findMany({ where: { userId, done: false, returnId: null, dueDate: { lte: addDays(t, 1) } }, orderBy: { dueDate: "asc" } }),
   ]);
   for (const e of errands) {
@@ -116,7 +117,7 @@ export async function getAlerts(userId: string): Promise<Alert[]> {
   for (const g of gifts) {
     if (g.postBy && g.postBy <= addDays(t, 3)) {
       const past = g.postBy < t;
-      out.push({ id: `gift-${g.id}`, kind: "Gifting", level: past ? "urgent" : "soon", title: `${past ? "Post overdue" : "Post due"}: ${g.brand}`, detail: `${g.unboxing !== "POSTED" ? "Unboxing" : "Using/wearing"} video · post by ${shortDate(g.postBy)}`, href: "/brand-gifts?v=videos", date: g.postBy });
+      out.push({ id: `gift-${g.id}`, kind: "Gifting", level: past ? "urgent" : "soon", title: `${past ? "Post overdue" : "Post due"}: ${g.brand}`, detail: `${isOver(g.unboxing) ? "Using/wearing" : "Unboxing"} video · post by ${shortDate(g.postBy)}`, href: "/brand-gifts?v=videos", date: g.postBy });
     } else if (g.stage === "SHIPPED") {
       out.push({ id: `gift-ship-${g.id}`, kind: "Gifting", level: "info", title: `${g.brand} package still not delivered`, detail: `Shipped ${shortDate(g.shippedDate)}. Check the tracking or mark it delivered.`, href: "/brand-gifts?v=shipping", date: g.shippedDate });
     }

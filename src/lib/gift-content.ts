@@ -1,6 +1,7 @@
 import "server-only";
 import type { BrandGift, ContentItem, ContentStatus, GiftVideo, Prisma, VideoStage } from "@prisma/client";
 import { db } from "./db";
+import { isOver } from "./brandgifts";
 import { postDate } from "./content";
 
 // Each gifted package has two videos, and each shows in two places: its card in Brand Gifting and the content pipeline.
@@ -13,7 +14,7 @@ const VIDEOS = {
 const KINDS = Object.keys(VIDEOS) as GiftVideo[];
 
 const TO_VIDEO: Record<ContentStatus, VideoStage> = { IDEA: "NOT_STARTED", VIDEOED: "RECORDED", READY: "EDITED", SCHEDULED: "EDITED", POSTED: "POSTED" };
-const TO_CONTENT: Record<VideoStage, ContentStatus> = { NOT_STARTED: "IDEA", RECORDED: "VIDEOED", EDITED: "READY", POSTED: "POSTED" };
+const TO_CONTENT: Record<Exclude<VideoStage, "SKIPPED">, ContentStatus> = { NOT_STARTED: "IDEA", RECORDED: "VIDEOED", EDITED: "READY", POSTED: "POSTED" };
 
 /** Delivered packages with a video still to film. */
 export const giftsToFilm = (userId: string) =>
@@ -21,7 +22,7 @@ export const giftsToFilm = (userId: string) =>
 
 /**
  * Gives each delivered package's next video its place in the pipeline, and with it a number: the unboxing once the
- * package is delivered, the using / wearing video once the unboxing is filmed. Safe to call again. Call it after gifts change.
+ * package is delivered, the using / wearing video once the unboxing is filmed or deleted. Safe to call again. Call it after gifts change.
  */
 export async function addVideosToFilm(userId: string) {
   const gifts = await db.brandGift.findMany({
@@ -37,7 +38,7 @@ export async function addVideosToFilm(userId: string) {
   if (data.length) await db.contentItem.createMany({ data, skipDuplicates: true });
 }
 
-/** The one to film next: the unboxing first, then the using / wearing video once that's recorded. */
+/** The one to film next: the unboxing first, then the using / wearing video once that's recorded or deleted. */
 export const nextToFilm = (g: Pick<BrandGift, "unboxing">): GiftVideo => (g.unboxing === "NOT_STARTED" ? "UNBOXING" : "USING");
 
 const giftVideoTitle = (g: Pick<BrandGift, "brand">, video: GiftVideo) => `${g.brand} ${VIDEOS[video].title}`;
@@ -92,6 +93,11 @@ export async function contentFromGift(gift: BrandGift, before?: BrandGift) {
     }
     const stage = gift[v.stage];
     if (stage === (before?.[v.stage] ?? "NOT_STARTED")) continue;
+    if (stage === "SKIPPED") { // not being made, so it leaves the pipeline, unless it's already out there
+      await db.contentItem.deleteMany({ where: { giftId: gift.id, giftVideo, status: { not: "POSTED" } } });
+      if (giftVideo === "UNBOXING" && gift.bundleId) await db.brandGift.update({ where: { id: gift.id }, data: { bundleId: null } });
+      continue;
+    }
     if (giftVideo === "UNBOXING" && gift.bundleId) { // the bundle is its video, unless it has to be filmed again
       if (stage === "NOT_STARTED") await db.brandGift.update({ where: { id: gift.id }, data: { bundleId: null } });
       continue;
@@ -117,6 +123,13 @@ export async function recordVideo(gift: BrandGift, giftVideo: GiftVideo) {
   await contentFromGift(await db.brandGift.update({ where: { id: gift.id }, data: { [stage]: "RECORDED" } }), gift);
 }
 
+/** Deletes a video she isn't going to make. The package stays, and so does its other video, which is next to film if it isn't yet. */
+export async function skipVideo(gift: BrandGift, giftVideo: GiftVideo) {
+  const { stage } = VIDEOS[giftVideo];
+  if (isOver(gift[stage])) return;
+  await contentFromGift(await db.brandGift.update({ where: { id: gift.id }, data: { [stage]: "SKIPPED" } }), gift);
+}
+
 /** Swaps a package's own unboxing for a bundle video that covers it, and lists the brand in the bundle's notes. */
 export async function bundleUnboxing(item: ContentItem, bundle: ContentItem) {
   if (!item.giftId || item.giftVideo !== "UNBOXING" || bundle.giftId) return;
@@ -132,7 +145,7 @@ export async function bundleUnboxing(item: ContentItem, bundle: ContentItem) {
 }
 
 /**
- * Deletes a piece of content. A video that wasn't posted still has to be filmed, so its package goes back to the
+ * Deletes a piece of content (skipVideo is for gifted videos that won't be made at all). A video that wasn't posted still has to be filmed, so its package goes back to the
  * to-film list, and a gifted video keeps its number there instead of coming back as a new one.
  */
 export async function removeContent(item: ContentItem) {

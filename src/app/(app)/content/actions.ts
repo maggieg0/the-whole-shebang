@@ -5,7 +5,7 @@ import type { ContentStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { CONTENT_STAGES, POST_TO, postDate } from "@/lib/content";
-import { bundleUnboxing, giftFromContent, planGiftVideo, recordVideo, removeContent } from "@/lib/gift-content";
+import { bundleUnboxing, giftFromContent, planGiftVideo, recordVideo, removeContent, skipVideo } from "@/lib/gift-content";
 import type { BoardRef } from "@/lib/content-board";
 import { ownSeriesId } from "@/lib/series";
 import { optStr, parseDate, str } from "@/lib/format";
@@ -84,6 +84,17 @@ export async function markGiftVideoed(form: FormData) {
   const gift = await db.brandGift.findFirst({ where: { id: str(form.get("giftId")), userId: user.id } });
   if (!gift) return;
   await recordVideo(gift, form.get("video") === "USING" ? "USING" : "UNBOXING");
+  revalidatePath("/", "layout");
+}
+
+/** She isn't making this video: it's deleted, and the package's other one carries on. */
+export async function skipGiftVideo(form: FormData) {
+  const user = await requireUser();
+  const video = str(form.get("video"));
+  if (video !== "UNBOXING" && video !== "USING") return;
+  const gift = await db.brandGift.findFirst({ where: { id: str(form.get("giftId")), userId: user.id } });
+  if (!gift) return;
+  await skipVideo(gift, video);
   revalidatePath("/", "layout");
 }
 

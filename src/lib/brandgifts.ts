@@ -1,5 +1,5 @@
 // Brand gifting pipeline: offer -> items -> shipping -> unboxing video -> using/wearing video.
-import type { BrandGift, GiftStage, VideoStage } from "@prisma/client";
+import type { BrandGift, GiftStage, GiftVideo, Prisma, VideoStage } from "@prisma/client";
 
 export const OFFER_STAGES: { value: GiftStage; label: string }[] = [
   { value: "OFFERED", label: "Offered" },
@@ -15,12 +15,24 @@ export const VIDEO_STAGES: { value: VideoStage; label: string }[] = [
   { value: "RECORDED", label: "Recorded" },
   { value: "EDITED", label: "Edited" },
   { value: "POSTED", label: "Posted" },
+  { value: "SKIPPED", label: "Not making it" },
 ];
+/** Nothing left to do on this video: it's posted, or it was deleted because she isn't making it. */
+export const isOver = (v: VideoStage) => v === "POSTED" || v === "SKIPPED";
+/** Gifts with a video still to post. */
+export const videosLeft = { OR: [{ unboxing: { notIn: ["POSTED", "SKIPPED"] } }, { usingVideo: { notIn: ["POSTED", "SKIPPED"] } }] } satisfies Prisma.BrandGiftWhereInput;
+/** What deleting one of a package's videos leaves, in plain words. */
+export const afterDeleting = (g: Pick<BrandGift, "unboxing" | "usingVideo">, video: GiftVideo) => {
+  const other = video === "UNBOXING" ? g.usingVideo : g.unboxing;
+  if (isOver(other)) return "It's the last video for this package.";
+  if (video === "UNBOXING" && other === "NOT_STARTED") return "The using / wearing video takes its place.";
+  return `The ${video === "UNBOXING" ? "using / wearing" : "unboxing"} video stays.`;
+};
 export const CARRIERS = ["UPS", "USPS", "FedEx", "DHL", "DHL eCommerce", "Amazon", "OnTrac", "ShipBob", "OSM", "Vanlo"];
 
 export const offerOf = (g: Pick<BrandGift, "stage">): GiftStage => (g.stage === "OFFERED" ? "OFFERED" : "SELECTED");
 export const shipOf = (g: Pick<BrandGift, "stage">) => (g.stage === "SHIPPED" || g.stage === "DELIVERED" ? g.stage : "NONE");
-export const isDone = (g: Pick<BrandGift, "unboxing" | "usingVideo">) => g.unboxing === "POSTED" && g.usingVideo === "POSTED";
+export const isDone = (g: Pick<BrandGift, "unboxing" | "usingVideo">) => isOver(g.unboxing) && isOver(g.usingVideo);
 
 /** Where the gift is now, in plain words. */
 export function phaseOf(g: BrandGift): "offer" | "shipping" | "videos" | "done" {

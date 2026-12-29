@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from "react";
 import type { ContentItem, GiftVideo } from "@prisma/client";
-import { deleteContent, moveToBundle, updateContent } from "@/app/(app)/content/actions";
+import { deleteContent, moveToBundle, skipGiftVideo, updateContent } from "@/app/(app)/content/actions";
 import { stagesFor } from "@/lib/content";
 import { shortDate } from "@/lib/format";
 import { ContentFields } from "./ContentFields";
@@ -44,6 +44,7 @@ function Popup({ item, series, bundles, close }: { item: PopupItem; series: Choi
   const dialog = useRef<HTMLDialogElement>(null);
   const [changed, setChanged] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
   const [saving, startSaving] = useTransition();
 
@@ -83,6 +84,14 @@ function Popup({ item, series, bundles, close }: { item: PopupItem; series: Choi
     form.set("id", item.id);
     run(deleteContent, form);
   }
+  function skip() {
+    const form = new FormData();
+    form.set("giftId", item.giftId!);
+    form.set("video", item.giftVideo!);
+    run(skipGiftVideo, form);
+  }
+  // Deleting a gifted video can mean two things once it's filmed, so ask which.
+  const gifted = !!item.giftId && !!item.giftVideo && item.status !== "POSTED";
 
   const formId = `content-${item.id}`;
   return (
@@ -141,9 +150,18 @@ function Popup({ item, series, bundles, close }: { item: PopupItem; series: Choi
             <button type="button" onClick={close} className="btn-soft py-1 text-xs">Close without saving</button>
           </div>
         )}
+        {deleting && (
+          <div role="alert" className="mb-3 rounded-lg bg-blush/50 p-3 text-sm text-burgundy">
+            <p className="mb-2">{item.status === "IDEA" ? "Delete this video?" : "Are you filming it again, or not making it at all?"} The package and its other video aren&apos;t touched.</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={skip} disabled={saving} className="btn py-1 text-xs">{item.status === "IDEA" ? "Delete it" : "Not making it, delete"}</button>
+              {item.status !== "IDEA" && <button type="button" onClick={remove} disabled={saving} className="btn-soft py-1 text-xs">Film it again</button>}
+              <button type="button" onClick={() => setDeleting(false)} className="btn-soft py-1 text-xs">Keep it</button>
+            </div>
+          </div>
+        )}
         <div className="flex items-center justify-between gap-2">
-          {/* A gifted video that isn't filmed yet comes and goes with its package. */}
-          {item.giftId && item.status === "IDEA" ? <span /> : <button type="button" onClick={remove} disabled={saving} className="btn-danger">Delete</button>}
+          {deleting ? <span /> : <button type="button" onClick={gifted ? () => setDeleting(true) : remove} disabled={saving} className="btn-danger">Delete</button>}
           <button form={formId} disabled={saving} className="btn px-6">{saving ? "Saving…" : "Save"}</button>
         </div>
       </footer>

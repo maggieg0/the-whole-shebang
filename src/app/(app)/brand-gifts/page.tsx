@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { contentNumber } from "@/lib/content";
 import { centsToInput, dateInput, money, shortDate, today } from "@/lib/format";
-import { CARRIERS, OFFER_STAGES, SHIP_STAGES, VIDEO_STAGES, isDone, offerOf, phaseOf, shipOf, trackingUrl } from "@/lib/brandgifts";
+import { CARRIERS, OFFER_STAGES, SHIP_STAGES, VIDEO_STAGES, afterDeleting, isDone, isOver, offerOf, phaseOf, shipOf, trackingUrl } from "@/lib/brandgifts";
+import { DeleteGiftVideo } from "@/components/DeleteGiftVideo";
 import { AddPanel, Empty, Field, Kpi, PageHeader } from "@/components/ui";
 import { addBrandGift, deleteBrandGift, importBrandGifts, stepBrandGift, updateBrandGift } from "./actions";
 
@@ -81,10 +82,11 @@ function Step({ label, state, children }: { label: string; state: "done" | "now"
 }
 
 function VideoDots({ v }: { v: VideoStage }) {
+  if (v === "SKIPPED") return <span className="text-taupe">Not making this one</span>;
   const i = VIDEO_STAGES.findIndex((s) => s.value === v);
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      {VIDEO_STAGES.slice(1).map((s, n) => (
+      {VIDEO_STAGES.slice(1, 4).map((s, n) => (
         <span key={s.value} className={n + 1 <= i ? "text-olive" : "text-taupe"}>{n + 1 <= i ? "✓" : "○"} {s.label}</span>
       ))}
     </span>
@@ -119,7 +121,7 @@ function GiftCard({ g, clients, t }: { g: GiftWithNumbers; clients: ClientOpt[];
             {g.postBy && <span className={late ? "text-burgundy" : ""}> · {late ? "Overdue, post by" : "Post by"} {shortDate(g.postBy)}</span>}
           </div>
         </div>
-        {isDone(g) && <span className="rounded-full bg-mist px-2 py-0.5 text-xs text-olive">All posted</span>}
+        {isDone(g) && <span className="rounded-full bg-mist px-2 py-0.5 text-xs text-olive">{g.unboxing === "POSTED" && g.usingVideo === "POSTED" ? "All posted" : "All done"}</span>}
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         <Step label="Offer" state={g.stage === "OFFERED" ? "now" : "done"}>{g.stage === "OFFERED" ? "Offered" : "Selected"}</Step>
@@ -128,10 +130,10 @@ function GiftCard({ g, clients, t }: { g: GiftWithNumbers; clients: ClientOpt[];
           {ship === "NONE" ? "Not shipped yet" : ship === "SHIPPED" ? `Shipped${g.shippedDate ? ` ${shortDate(g.shippedDate)}` : ""}` : `Delivered${g.deliveredDate ? ` ${shortDate(g.deliveredDate)}` : ""}`}
           {g.tracking && url && <div className="truncate text-xs"><a className="link" href={url} target="_blank" rel="noreferrer">{g.carrier ? `${g.carrier} ` : ""}{g.tracking}</a></div>}
         </Step>
-        <Step label={`Unboxing video ${number("UNBOXING")}`} state={g.unboxing === "POSTED" ? "done" : g.unboxing === "NOT_STARTED" ? "todo" : "now"}>
+        <Step label={`Unboxing video ${number("UNBOXING")}`} state={g.unboxing === "POSTED" ? "done" : g.unboxing === "NOT_STARTED" || g.unboxing === "SKIPPED" ? "todo" : "now"}>
           <VideoDots v={g.unboxing} />{g.unboxingLink && <a className="link text-xs" href={g.unboxingLink} target="_blank" rel="noreferrer">View post</a>}
         </Step>
-        <Step label={`Using / wearing video ${number("USING")}`} state={g.usingVideo === "POSTED" ? "done" : g.usingVideo === "NOT_STARTED" ? "todo" : "now"}>
+        <Step label={`Using / wearing video ${number("USING")}`} state={g.usingVideo === "POSTED" ? "done" : g.usingVideo === "NOT_STARTED" || g.usingVideo === "SKIPPED" ? "todo" : "now"}>
           <VideoDots v={g.usingVideo} />{g.usingLink && <a className="link text-xs" href={g.usingLink} target="_blank" rel="noreferrer">View post</a>}
         </Step>
       </div>
@@ -139,8 +141,12 @@ function GiftCard({ g, clients, t }: { g: GiftWithNumbers; clients: ClientOpt[];
         {g.stage === "OFFERED" && <StepButton id={g.id} what="stage" label="Mark selected" />}
         {g.stage === "SELECTED" && <StepButton id={g.id} what="stage" label="Mark shipped" />}
         {g.stage === "SHIPPED" && <StepButton id={g.id} what="stage" label="Mark delivered" />}
-        {g.stage === "DELIVERED" && g.unboxing !== "POSTED" && <StepButton id={g.id} what="unboxing" label={`Unboxing: ${nextVideo(g.unboxing).toLowerCase()}`} />}
-        {g.stage === "DELIVERED" && g.usingVideo !== "POSTED" && <StepButton id={g.id} what="usingVideo" label={`Using video: ${nextVideo(g.usingVideo).toLowerCase()}`} />}
+        {g.stage === "DELIVERED" && !isOver(g.unboxing) && <StepButton id={g.id} what="unboxing" label={`Unboxing: ${nextVideo(g.unboxing).toLowerCase()}`} />}
+        {g.stage === "DELIVERED" && !isOver(g.usingVideo) && <StepButton id={g.id} what="usingVideo" label={`Using video: ${nextVideo(g.usingVideo).toLowerCase()}`} />}
+        {g.unboxing === "SKIPPED" && <StepButton id={g.id} what="unboxing" label="Bring back unboxing" />}
+        {g.usingVideo === "SKIPPED" && <StepButton id={g.id} what="usingVideo" label="Bring back using video" />}
+        {!isOver(g.unboxing) && <DeleteGiftVideo giftId={g.id} video="UNBOXING" label="Delete unboxing" then={afterDeleting(g, "UNBOXING")} />}
+        {!isOver(g.usingVideo) && <DeleteGiftVideo giftId={g.id} video="USING" label="Delete using video" then={afterDeleting(g, "USING")} />}
         {g.link && <a className="btn-ghost text-xs" href={g.link} target="_blank" rel="noreferrer">Product</a>}
         <details className="w-full">
           <summary className="cursor-pointer text-xs text-rosewood">Edit everything{g.notes ? " · has notes" : ""}</summary>

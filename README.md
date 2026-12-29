@@ -68,7 +68,7 @@ npm run dev               # http://localhost:3000
 
 ## Content numbers
 
-Every content item has a permanent number (#001), given out by a database trigger when it's added and never reused. Lists sort by it. A gifted package's unboxing gets one when the package is delivered and its using / wearing video when the unboxing is filmed (`addVideosToFilm` in `src/lib/gift-content.ts`, called after gifts change).
+Every content item has a permanent number (#001), given out by a database trigger when it's added and never reused. Lists sort by it. A gifted package's unboxing gets one when the package is delivered and its using / wearing video when the unboxing is filmed or deleted (`addVideosToFilm` in `src/lib/gift-content.ts`, called after gifts change). Deleting a gifted video she isn't making sets it to `SKIPPED` on the gift (`skipVideo`), so it never comes back by itself.
 
 ## Creator analytics
 

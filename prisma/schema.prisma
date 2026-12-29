@@ -771,6 +771,7 @@ enum VideoStage {
   RECORDED
   EDITED
   POSTED
+  SKIPPED // not making this one
 }
 
 enum GiftVideo {

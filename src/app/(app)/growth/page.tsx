@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { addDays, addMonths, dateInput, money, monthLabel, shortDate, startOfMonth, today } from "@/lib/format";
 import { FOLLOWER_TRACKERS, platformOf } from "@/lib/trackers";
-import { getUpdateLink, PLATFORM_LABEL, PLATFORMS, statKey, TIKTOK_LIKES_TOTAL, type Platform, type Stat } from "@/lib/analytics";
+import { getUpdateLink, PLATFORM_LABEL, PLATFORMS, statKey, type Platform, type Stat } from "@/lib/analytics";
 import { EARNING_SOURCES, weekRows } from "@/lib/creator-earnings";
 import { getCard } from "@/lib/infocard";
 import { syncUser } from "@/lib/connect/sync";
@@ -65,13 +65,7 @@ export default async function GrowthPage() {
   // Last 30 days on each platform. null means nothing was reported, which isn't the same as zero.
   const sumStat = (p: Platform, s: Stat) => {
     const l = social.filter((x) => x.metric === statKey(p, s) && x.date >= since);
-    let v = l.length ? l.reduce((n, x) => n + x.value, 0) : null;
-    if (p === "tiktok" && s === "engagement") {
-      const likes = social.filter((x) => x.metric === TIKTOK_LIKES_TOTAL);
-      const base = likes.filter((x) => x.date < since).at(-1) ?? likes[0];
-      if (likes.length > 1) v = (v ?? 0) + Math.max(0, likes.at(-1)!.value - base.value);
-    }
-    return v;
+    return l.length ? l.reduce((n, x) => n + x.value, 0) : null;
   };
   const table = PLATFORMS.map((p) => ({
     p, f: followers.find((x) => x.key === `followers-${p}`)!,

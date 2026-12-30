@@ -17,14 +17,11 @@ const FIELDS: Record<string, string> = {
   IGEV01: "followers-instagram", IGEV05: statKey("instagram", "views"), IGEV38: statKey("instagram", "engagement"),
   FBEV17: "followers-facebook", FBEV49: statKey("facebook", "views"), FBEV34: statKey("facebook", "engagement"), FBEV03: statKey("facebook", "profile"),
   TKEV07: "followers-tiktok", TKEV12: statKey("tiktok", "views"), TKEV09: statKey("tiktok", "profile"),
-  TKEV14: statKey("tiktok", "engagement"), TKEV15: statKey("tiktok", "engagement"),
+  TKEV13: statKey("tiktok", "engagement"), TKEV14: statKey("tiktok", "engagement"), TKEV15: statKey("tiktok", "engagement"),
   PIEV09: "followers-pinterest", PIEV01: statKey("pinterest", "views"), PIEV04: statKey("pinterest", "engagement"), PIEV06: statKey("pinterest", "clicks"),
   YTEV01: "followers-youtube", YTEV02: statKey("youtube", "views"), YTEV03: statKey("youtube", "revenue"),
   YTEV14: statKey("youtube", "engagement"), YTEV16: statKey("youtube", "engagement"), YTEV18: statKey("youtube", "engagement"),
 };
-/** Running totals: Metricool gives all likes so far, so a day's likes are the change since the last reading. */
-export const TIKTOK_LIKES_TOTAL = "social-tiktok-likes-total";
-FIELDS.TKEV13 = TIKTOK_LIKES_TOTAL;
 
 export type MetricoolReport = { headers?: { columns?: unknown; rowCount?: unknown }[]; rows?: unknown };
 export type Point = { metric: string; date: Date; value: number };
@@ -39,7 +36,7 @@ export function readMetricool(report: MetricoolReport, latest: Date): Point[] {
     const count = Number(h.rowCount) || 0;
     const rows = report.rows.slice(at, at + count);
     at += count;
-    const dateCol = cols.indexOf("evdate");
+    const dateCol = cols.indexOf("evdate"), tiktokViews = cols.indexOf("TKEV12");
     if (dateCol < 0) continue;
     for (const row of rows) {
       if (!Array.isArray(row)) continue;
@@ -52,8 +49,10 @@ export function readMetricool(report: MetricoolReport, latest: Date): Point[] {
         if (!metric || row[i] == null || row[i] === "") return;
         const value = Number(row[i]);
         if (!Number.isFinite(value) || value < 0) return;
-        // A follower count or running total of 0 is what Metricool shows before an account is really linked.
-        if (value === 0 && (metric.startsWith("followers-") || metric === TIKTOK_LIKES_TOTAL)) return;
+        // Until TikTok sends Metricool daily numbers, TKEV13 is all likes ever, not that day's. Those rows have no views.
+        if (c === "TKEV13" && (tiktokViews < 0 || row[tiktokViews] == null)) return;
+        // A follower count of 0 is what Metricool shows before an account is really linked.
+        if (value === 0 && metric.startsWith("followers-")) return;
         const id = `${metric}|${date.getTime()}`;
         const had = out.get(id);
         if (had) had.value += value; else out.set(id, { metric, date, value });
